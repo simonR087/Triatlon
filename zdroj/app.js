@@ -158,7 +158,7 @@
     const hero = pickPhoto('hero');
     if (hero) { $('#ph-hero').outerHTML = photoHtml(hero).replace('<figure ', '<figure id="ph-hero" '); $('#hero-cr').textContent = photoEl(hero).dataset.credit; $('#hero-cr').hidden = false; }
     const fin = pickPhoto('finish', 'run');
-    if (fin) $('#ph-band').innerHTML = `${photoHtml(fin)}<div class="band-in"><div class="wrap"><p class="big">Do cíle s plánem, který počítá s prací i únavou</p><a class="btn btn-signal btn-lg" href="#dotaznik">Vytvořit plán</a></div></div>${creditHtml(fin)}`;
+    if (fin) $('#ph-band').innerHTML = `${photoHtml(fin)}<div class="band-in"><div class="wrap"><p class="big">Do cíle s&nbsp;plánem, který počítá s&nbsp;prací i&nbsp;únavou</p><a class="btn btn-signal btn-lg" href="#dotaznik">Vytvořit plán</a></div></div>${creditHtml(fin)}`;
     const TRIO = [['swim', 'Plavání', 'Tempo na 100 m z testu 400 + 200 m'], ['bike', 'Kolo', 'Watty z FTP, nebo tep a pocit'], ['run', 'Běh', 'Tempa z posledního závodu nebo testu']];
     const trio = TRIO.map(([k, l, d]) => [k === 'bike' ? pickPhoto('bike', 'aero') : pickPhoto(k), l, d]).filter(([k]) => k);
     if (trio.length === 3) {

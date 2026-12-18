@@ -14,36 +14,58 @@ chybí. Testy níže jsou nové a jmenují se jinak, aby se s původními neplet
 
 `gen.js`, `fitcore.js` a `foods.js` jsou beze změny (text je doslova obsažen v buildu z 15. 12.).
 
-## Vzhled „Závodní listina“
+## Vzhled „Fotofiniš“
 
-Aplikace vypadá jako tréninkový deník nebo startovní listina: linky a sloupce místo karet,
-velká úzká čísla, papír a inkoust.
+Aplikace vypadá jako závodní fotografie a výsledková tabule: velké fotky ze závodu, tmavý
+panel s odpočtem, široká tučná kurzíva a jediná signální barva.
 
-- **Barvy** (`style.css`, začátek): papír `#F2EFE8`, inkoust `#1A1916`, jediný akcent je oranžová
-  bójka `#FF6B2C` (dnešek, klíčový trénink, hlavní akce, intenzita Z1–Z5 jako jedna barva
-  v pěti sytostech). Modrá „jezero“ `#1D6683` znamená jen „hotovo / v pořádku“. Disciplíny jsou
-  tři odstíny inkoustu, ne tři barvy. Tmavý režim se řídí nastavením systému (`light-dark()`).
-- **Písmo:** Archivo (SIL Open Font License 1.1, `OFL-Archivo.txt`), proměnná šířka 62–100 %,
-  ořezané na latinku s češtinou (`archivo.woff2`, 59 kB). Build ho vloží do stránky, žádné CDN.
+- **Rozložení:** na počítači tmavý boční panel (logo, odpočet do závodu nebo do konce bloku,
+  záložky, „Upravit odpovědi“). Na telefonu horní lišta s odpočtem a dolní lišta se čtyřmi
+  záložkami (Týden, Celý plán, Zóny, Jídlo); Závod, Fitting, Úpravy, dotazník a úvod jsou pod
+  **Více**. Bez plánu jsou v liště Jídlo a Fitting.
+- **Barvy** (`style.css`, začátek): papír `#F3F4F0`, inkoust `#0D0F10`, tmavý režim `#0B0C0D`.
+  Jediný akcent je signální žlutozelená `#D7FF3A` (hlavní tlačítka, dnešek, klíčový trénink,
+  odpočet). Modrá „jezero“ `#0A69A0` znamená hotovo. Disciplíny jsou tři odstíny modré (voda →
+  noc), zóny Z1–Z5 jedna modrá škála. Tmavý režim se řídí systémem (`light-dark()`).
+- **Písmo:** Mona Sans (SIL Open Font License 1.1, `OFL-MonaSans.txt`), proměnná šířka 100–125 %
+  a váha 400–850. Nadpisy a čísla jsou široká tučná kurzíva. Ořezané na latinku s češtinou ve
+  dvou souborech (`monasans-latin.woff2` 49 kB, `monasans-latin-ext.woff2` 7 kB), build je vloží
+  do stránky, žádné CDN.
+- **Tlačítka a okna:** tlačítka mají zkosenou plochu (`.btn::before`), ikonová tlačítka jsou
+  kulatá. Detail tréninku, přeplánování a „Více“ se otevírají jako panel zprava (počítač) nebo
+  list zespodu (telefon), potvrzení smazání jako malé okno uprostřed.
+- **Obrazovky:** Týden je na širokém displeji sedm sloupců, na telefonu seznam; dnešek je blok
+  přes fotku disciplíny. Zóny mají pro každý sport řádek s fotkou, tabulkou a testem. Závod
+  ukazuje odhad času přes fotku z cíle. Úpravy jsou ve skupinách Výpadek / Přesuny a změny /
+  Plán a data.
 - **Ikony:** vlastní SVG sprite `icons.svg` (mřížka 24 px, tah 2 px), v kódu `ico('bike')`.
-  Logo je časová osa závodu ze tří úseků, poslední oranžový.
-- **Fotky:** pět skutečných fotografií s volnou licencí z Wikimedia Commons (CC BY-SA 3.0,
-  CC BY 2.0, CC0) ve složce `photos/` jako WebP, oříznuté a zmenšené. Seznam
-  `photos/photos.json` má u každé popis, autora, licenci, odkaz a ohnisko ořezu (`--fx`, `--fy`).
-  Položka s `"generated": true` je vygenerovaný obrázek: pod ním stojí „Ilustrační obrázek,
-  vygenerováno“ a v patičce je zvlášť mezi ilustracemi s názvem modelu a jeho licencí.
-  Build každou vloží jednou a aplikace ji zkopíruje tam, kde je potřeba:
+  Logo jsou tři šikmé pruhy, poslední signální; z něj jsou i favicon a ikony aplikace.
+- **Obrázky:** ve složce `photos/` jako WebP, seznam `photos/photos.json` má u každého popis,
+  autora nebo model, licenci a ohnisko ořezu (`--fx`, `--fy`). Položka s `"generated": true` je
+  vygenerovaný obrázek: pod ním stojí „Ilustrační obrázek, vygenerováno“ a patička má pro každý
+  model jeden řádek s jeho názvem a licencí (skutečná fotka má v patičce autora a licenci zvlášť).
+  Build každý vloží jednou a aplikace ho zkopíruje tam, kde je potřeba:
 
-  | fotka | kde |
+  | obrázek | kde |
   | --- | --- |
-  | `hero` – start plavání na jezeře | úvod pod ukázkovým týdnem, záložka Závod |
-  | `swim`, `bike`, `run` | úvod, trojice 01–03 (jen když jsou všechny tři) |
-  | `bike` | záložka Fitting |
-  | `food` – ovesná kaše | záložka Jídlo |
+  | `hero` – hromadný start do jezera za svítání | úvod (hlavní fotka), dotazník krok 1 |
+  | `swim` – plavec v neonové čepici na jezeře | úvod (trojice 01), Zóny, dnešek a detail plavání, dotazník krok 2 |
+  | `bike` – časovka podél diváků | úvod (trojice 02), Celý plán, dnešek a detail kola |
+  | `aero` – detail jezdce v aero pozici | Fitting, Zóny (kolo), dotazník krok 3, brick |
+  | `run` – běh podél diváků | úvod (trojice 03), Zóny (běh), dnešek a detail běhu, dotazník krok 5 |
+  | `aid` – občerstvovačka | Jídlo |
+  | `finish` – radost v cíli | úvod (pás nad otázkami), Závod, dotazník krok 4 |
 
-  Velké fotky se pomalu přibližují (26 s), trojice se přiblíží při najetí myší. Při „omezit
-  pohyb“ stojí, v tmavém režimu jsou lehce ztlumené. Autor a licence jsou u fotky i v patičce.
-  Chybějící soubor build přeskočí, bez složky `photos/` stránka funguje bez fotek.
+  Když některý chybí, použije se příbuzný (např. `bike` místo `aero`). Všechny jsou vygenerované
+  lokálně modelem RealVisXL V5.0 (licence CreativeML OpenRAIL++-M), bez skutečných lidí a značek:
+  vymyšlené „nápisy“ na dresech, čepici, kšiltovce, zábradlí a rámech jsou vyretušované nebo
+  přemalované, číslo 214 na startovce v cíli je dopsané písmem Mona Sans. Mají stejné barevné
+  doladění, zrno a vinětaci, aby působily jako jedna série. Pás „Do cíle…“ má na širokém displeji
+  nadpis na tmavé ploše vlevo a fotku vpravo, aby text nezakrýval obličej.
+
+  Velké fotky se pomalu přibližují, trojice se přiblíží při najetí myší. Při „omezit pohyb“
+  stojí, v tmavém režimu jsou lehce ztlumené. Chybějící soubor build přeskočí a místo fotky je
+  obyčejný nadpis.
 
 ## Přesouvání tréninků
 
@@ -51,7 +73,7 @@ Pro lidi, kterým týden řídí práce. Generátor se nemění: přesuny jsou v
 (`S.moves`, klíč = id tréninku, hodnota = nové datum), takže odškrtnuté tréninky a záznamy
 jdou s tréninkem.
 
-- **Jiný den** v detailu tréninku: 7 dnů týdne, doporučený den je oranžově, u přesunutého
+- **Jiný den** v detailu tréninku: 7 dnů týdne, doporučený den je zvýrazněný, u přesunutého
   „Vrátit“.
 - **Přeplánovat týden:** odškrtneš dny, kdy nemůžeš. Tréninky na ostatních dnech zůstanou,
   přesunou se jen ty z odškrtnutých dnů. Dlouhé a klíčové mají přednost (můžou odsunout lehký
@@ -67,7 +89,7 @@ jdou s tréninkem.
 | `shell.html` | kostra stránky: hlavička, úvod, dotazník, kontejner aplikace, patička |
 | `style.css`, `fit.css` | vzhled aplikace a záložky Fitting |
 | `icons.svg` | sprite s ikonami a logem |
-| `archivo.woff2`, `OFL-Archivo.txt` | písmo a jeho licence |
+| `monasans-latin.woff2`, `monasans-latin-ext.woff2`, `OFL-MonaSans.txt` | písmo a jeho licence |
 | `photos/` | fotky (WebP) a `photos.json` s autory a licencemi |
 | `foods.js` | tabulka potravin pro záložku Jídlo |
 | `gen.js` | generátor plánu (`window.TriGen`), čistý a deterministický |
@@ -78,7 +100,7 @@ jdou s tréninkem.
 | `*.png` | favicon, ikona pro iOS, ikona aplikace (z loga) |
 | `test-gen.js`, `test-gen.snapshot.json` | generátor dává stejné plány jako 15. 12. (160 profilů) + invarianty |
 | `testlib.js` | společné pomocné funkce testů v prohlížeči |
-| `e2e-redesign.js` | všechny obrazovky: světlý/tmavý režim, mobil/desktop, kontrast, ikony, dialogy, fotky (načtení, popis, licence, pohyb) |
+| `e2e-redesign.js` | všechny obrazovky: světlý/tmavý režim, mobil/desktop, kontrast (i zkosených tlačítek), ikony, navigace (boční panel, dolní lišta, „Více“), dialogy, fotky (načtení, popis, licence, pohyb) |
 | `e2e-moves.js` | přesun, přeplánování, prohození, vrácení, kalendář, uložení |
 
 ## Build a testy

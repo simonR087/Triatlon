@@ -34,8 +34,12 @@ const ROUTES = ['plan', 'prehled', 'zony', 'zavod', 'upravy', 'jidlo', 'fit'];
       }
       if (has('finish', 'run')) T.ok(await page.locator('#ph-band img').count() === 1, `${tag}: landing photo band is empty`);
       T.ok((await page.locator('#ph-trio .tri-f').count()) === (has('swim') && has('bike', 'aero') && has('run') ? 3 : 0), `${tag}: discipline photos shown incompletely`);
+      // a real photo has its own licence link; generated pictures share one line per model with its licence
+      const creds = await page.evaluate(() => [...(document.getElementById('photo-store')?.content.querySelectorAll('[data-photo]') || [])].map((d) => d.dataset.credit));
+      const realN = creds.filter((c) => c.startsWith('Foto:')).length, madeN = creds.length - realN;
       const credited = await page.locator('.site-footer .credits a[rel~="license"]').count();
-      T.ok(credited === store.length, `${tag}: ${store.length} photos but ${credited} licence links in the footer`);
+      T.ok(credited >= realN + (madeN ? 1 : 0) && credited <= store.length, `${tag}: ${store.length} photos (${madeN} generated) but ${credited} licence links in the footer`);
+      if (madeN) T.ok(/vygenerovan/.test(await page.locator('.site-footer .credits').innerText()), `${tag}: footer does not say the pictures are generated`);
       const photoProblems = async () => page.evaluate(async () => {
         const out = [];
         for (const img of document.querySelectorAll('.photo img')) {

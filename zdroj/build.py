@@ -40,14 +40,29 @@ def figure(p, cls='photo drift', extra_style=''):
             f'width="{p["w"]}" height="{p["h"]}" decoding="async"></figure>')
 
 
+def lic_link(p):
+    return f'<a href="{esc(p["license_url"])}" rel="noopener license" target="_blank">{esc(p["license"])}</a>' if p.get('license_url') else esc(p['license'])
+
+
 def credit(p):
-    # CC licences: author, source, licence (linked) and that the photo was cropped and scaled;
-    # a generated picture says so and names the model and its licence instead of a photographer
-    lic = f'<a href="{esc(p["license_url"])}" rel="noopener license" target="_blank">{esc(p["license"])}</a>' if p.get('license_url') else esc(p['license'])
-    if p.get('generated'):
-        return f'{esc(p["what"])}: vygenerováno lokálně modelem <a href="{esc(p["page"])}" rel="noopener" target="_blank">{esc(p["author"])}</a> ({lic})'
-    return (f'{esc(p["what"])}: <a href="{esc(p["page"])}" rel="noopener" target="_blank">{esc(p["author"])}</a>, {lic}'
+    # CC licences: author, source, licence (linked) and that the photo was cropped and scaled
+    return (f'{esc(p["what"])}: <a href="{esc(p["page"])}" rel="noopener" target="_blank">{esc(p["author"])}</a>, {lic_link(p)}'
             + (', oříznuto a zmenšeno' if p.get('edited', True) else ''))
+
+
+def made_credits(made, only):
+    # generated pictures: one line per model and licence instead of repeating it under every name
+    groups = {}
+    for p in made:
+        groups.setdefault((p['author'], p['page'], p['license'], p.get('license_url', '')), []).append(p)
+    out = []
+    for ps in groups.values():
+        p = ps[0]
+        who = ('Všechny obrázky jsou ilustrační, vygenerované' if only and len(groups) == 1
+               else 'Ilustrační obrázky (' + ', '.join(esc(q['what']) for q in ps) + ') jsou vygenerované')
+        out.append(f'{who} lokálně modelem <a href="{esc(p["page"])}" rel="noopener" target="_blank">{esc(p["author"])}</a> '
+                   f'({lic_link(p)}). Nejsou to fotky ze skutečného závodu.')
+    return out
 
 
 def short_credit(p):
@@ -70,7 +85,7 @@ def build():
         real = [p for p in P.values() if not p.get('generated')]
         made = [p for p in P.values() if p.get('generated')]
         lines = (['Fotografie z Wikimedia Commons: ' + ' · '.join(credit(p) for p in real) + '.'] if real else []) + \
-                (['Ilustrační obrázky (nejsou to fotky ze skutečného závodu): ' + ' · '.join(credit(p) for p in made) + '.'] if made else [])
+                made_credits(made, not real)
         page = page.replace('<!--@PHOTO-CREDITS-->', ''.join(f'<p>{x}</p>' for x in lines), 1)
     for n in ASSETS:
         page = page.replace('@' + n, base64.b64encode(read(n, 'rb')).decode('ascii'))

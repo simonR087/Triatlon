@@ -306,7 +306,7 @@ body[data-view=app] .site-header, body[data-view=app] .demo-bar { display: none;
 /* ---------- landing ---------- */
 .hero { position: relative; isolation: isolate; color: #fff; background: #101417; min-height: min(86svh, 820px); display: flex; }
 .hero > .photo { position: absolute; inset: 0; z-index: -1; }
-.hero-in { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 120px; padding-bottom: 42px; background-image: linear-gradient(to top, rgb(6 8 10 / .9) 0%, rgb(6 8 10 / .62) 38%, rgb(6 8 10 / .1) 72%, rgb(6 8 10 / .25) 100%); }
+.hero-in { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 120px; padding-bottom: 42px; background-image: linear-gradient(90deg, rgb(6 8 10 / .62) 0%, rgb(6 8 10 / .34) 42%, rgb(6 8 10 / 0) 72%), linear-gradient(to top, rgb(6 8 10 / .9) 0%, rgb(6 8 10 / .62) 38%, rgb(6 8 10 / .1) 72%, rgb(6 8 10 / .25) 100%); }
 .hero-in > .wrap, .band-in > .wrap { width: 100%; }
 .hero-in .wrap > * { max-width: 780px; }
 .hero .kicker { color: var(--volt); }
@@ -376,6 +376,13 @@ body[data-view=app] .site-header, body[data-view=app] .demo-bar { display: none;
 .band-in { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 80px; padding-bottom: 36px; background-image: linear-gradient(to top, rgb(6 8 10 / .86), rgb(6 8 10 / .35) 55%, rgb(6 8 10 / 0)); }
 .band-in p.big { font-size: clamp(30px, 5.4vw, 62px); text-transform: uppercase; margin: 0 0 18px; max-width: 14em; color: #fff; }
 .band-in .cr { top: auto; bottom: 14px; right: var(--gut); }
+/* wide screens: the picture takes the right part, the line sits on ink beside the face instead of over it */
+@media (min-width: 900px) {
+  .band { min-height: 460px; }
+  .band > .photo { left: 32%; }
+  .band-in { justify-content: center; padding-top: 56px; padding-bottom: 56px; background-image: linear-gradient(90deg, #101417 0 32%, rgb(16 20 23 / .7) 38%, rgb(16 20 23 / 0) 52%); }
+  .band-in p.big { max-width: 8.6em; }
+}
 .faq { border-bottom: 1px solid var(--line); padding: 14px 0; }
 .faq summary { cursor: pointer; font-weight: 680; font-size: 17px; min-height: 32px; list-style: none; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .faq summary::-webkit-details-marker { display: none; }
