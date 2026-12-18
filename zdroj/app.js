@@ -647,8 +647,9 @@
       if (S.status && S.status[s.id] && S.status[s.id].auto) delete S.status[s.id];
     }
   }
-  // spread the not-yet-done sessions of a week over the days the athlete has: key and long sessions first,
-  // never three endurance sessions or two big ones on a day, no key sessions on neighbouring days if avoidable
+  // fit the week to the days the athlete has, changing as little as possible: sessions on a day that stays
+  // available keep it; sessions from the other days go where they fit best, key and long ones first (they may
+  // push an easier session to another day). Never three endurance sessions or two big ones on a day.
   function replanWeek(w, avail) {
     const t = todayStr(), all = w.sessions.concat(w.extras);
     const movable = (x) => x.status === 'planned' && x.sport !== 'race' && !((status(x) || {}).s && !(status(x) || {}).auto) && (x.movedFrom || x.date) >= t && x.date >= t;
@@ -657,22 +658,41 @@
     const days = moveRange(w).filter((d) => d >= t && avail.includes(dowOf(d)));
     const pri = (x) => (x.sport === 'strength' ? 3 : x.long ? 0 : x.hard || x.test || x.sport === 'brick' ? 1 : 2);
     mov.sort((a, b) => pri(a) - pri(b) || ((a.movedFrom || a.date) < (b.movedFrom || b.date) ? -1 : 1));
-    const place = {}, at = (date) => fixed.filter((x) => x.date === date).concat(mov.filter((x) => place[x.id] === date));
-    const dropped = [];
-    for (const x of mov) {
-      let best = null, bs = Infinity;
-      for (const date of days) {
-        const here = at(date), end = here.filter(endurance);
-        let sc = Math.abs(diffD(x.movedFrom || x.date, date)) * 0.8;
-        if (x.sport === 'strength') { if (here.some((y) => y.sport === 'strength')) continue; sc += end.filter(big).length * 3 + end.length; }
-        else {
-          if (end.length >= 2 || (big(x) && end.some(big))) continue;
-          sc += end.length * 10 + (end.some((y) => y.sport === x.sport) ? 4 : 0);
-          if (x.hard && [-1, 1].some((k) => at(addD(date, k)).some((y) => y.hard))) sc += 7;
+    const place = {}, dropped = [];
+    for (const x of mov) if (days.includes(x.date)) place[x.id] = x.date;
+    const at = (date) => fixed.filter((x) => x.date === date).concat(mov.filter((x) => place[x.id] === date));
+    const fits = (x, date) => {
+      const here = at(date).filter((y) => y !== x), end = here.filter(endurance);
+      return x.sport === 'strength' ? !here.some((y) => y.sport === 'strength') : !(end.length >= 2 || (big(x) && end.some(big)));
+    };
+    const cost = (x, date) => {
+      const here = at(date).filter((y) => y !== x), end = here.filter(endurance);
+      let sc = Math.abs(diffD(x.movedFrom || x.date, date)) * 0.8;
+      if (x.sport === 'strength') return sc + end.filter(big).length * 3 + end.length;
+      sc += end.length * 10 + (end.some((y) => y.sport === x.sport) ? 4 : 0);
+      if (x.hard && [-1, 1].some((k) => at(addD(date, k)).some((y) => y.hard))) sc += 7;
+      return sc;
+    };
+    const bestFor = (x) => days.filter((d) => fits(x, d)).sort((a, b) => cost(x, a) - cost(x, b))[0] || null;
+    for (const x of mov.filter((y) => !place[y.id])) {
+      const best = bestFor(x);
+      if (best) { place[x.id] = best; continue; }
+      // a key or long session takes the nearest day of an easier one; that one moves on or is dropped
+      let done = false;
+      if (pri(x) < 2) {
+        for (const date of [...days].sort((a, b) => Math.abs(diffD(x.date, a)) - Math.abs(diffD(x.date, b)))) {
+          for (const v of mov.filter((y) => place[y.id] === date && pri(y) === 2)) {
+            delete place[v.id];
+            if (!fits(x, date)) { place[v.id] = date; continue; }
+            place[x.id] = date;
+            const alt = bestFor(v);
+            if (alt) place[v.id] = alt; else dropped.push(v);
+            done = true; break;
+          }
+          if (done) break;
         }
-        if (sc < bs) { bs = sc; best = date; }
       }
-      if (best) place[x.id] = best; else dropped.push(x);
+      if (!done) dropped.push(x);
     }
     return { place, dropped, days, mov, fixed };
   }

@@ -60,14 +60,22 @@ const state = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('tp:
   S = await state(page);
   T.ok(!S.moves || !S.moves[wed.id], 'a session back on its day should not keep a move');
 
-  // 2) re-plan the week: Wednesday and Friday are taken by work
+  // 2) re-plan the week: with every day still free nothing moves; then Wednesday and Friday are taken by work
   await page.click('[data-replan]');
+  T.ok(await page.locator('#rp-plan .mv-x').count() > 0, 'the re-plan preview should list the week');
+  T.ok(await page.locator('#rp-plan .mv-x.new').count() === 0, 'with every day still free, re-planning should propose no moves');
   for (const d of [2, 4]) { const b = page.locator(`#rp-days button[data-d="${d}"]`); if ((await b.getAttribute('aria-pressed')) === 'true') await b.click(); }
   T.ok(await page.locator('#rp-days button[data-d="0"]').isDisabled(), 'days before today cannot be chosen');
+  T.ok(await page.locator('#rp-plan .mv-x.new').count() > 0, 'sessions from the busy days should move');
   await page.click('#rp-go');
   await page.waitForTimeout(150);
   r = await rows(page);
   const live = (xs) => xs.filter((x) => !x.skip);
+  // what was on a day that stays free keeps its day, unless a long or key session needed it
+  for (const d of ['Út', 'Čt', 'So', 'Ne']) for (const x of orig[d]) {
+    const now = Object.entries(r).find(([, xs]) => xs.some((y) => y.id === x.id));
+    T.ok(now && (now[0] === d || !/Posilování/.test(x.t)), `${x.t} should stay on ${d} (now ${now && now[0]})`);
+  }
   T.ok(live(r['St']).length === 0 && live(r['Pá']).length === 0, 'nothing should stay on the busy days');
   const all = Object.values(r).flat();
   T.ok(all.length === Object.values(orig).flat().length, 're-planning must not lose sessions (dropped ones stay, marked skipped)');

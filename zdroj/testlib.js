@@ -24,8 +24,8 @@ function checker(name) {
   };
 }
 
-async function open(browser, { vp = 'desktop', scheme = 'light', time = TODAY } = {}) {
-  const ctx = await browser.newContext({ ...VIEWPORTS[vp], deviceScaleFactor: 1, colorScheme: scheme, locale: 'cs-CZ', timezoneId: 'Europe/Prague' });
+async function open(browser, { vp = 'desktop', scheme = 'light', time = TODAY, dpr = 1 } = {}) {
+  const ctx = await browser.newContext({ ...VIEWPORTS[vp], deviceScaleFactor: dpr, colorScheme: scheme, locale: 'cs-CZ', timezoneId: 'Europe/Prague' });
   await ctx.clock.install({ time: new Date(time) });
   const page = await ctx.newPage();
   const errors = [];

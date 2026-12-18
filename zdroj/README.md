@@ -51,9 +51,10 @@ jdou s tréninkem.
 
 - **Jiný den** v detailu tréninku: 7 dnů týdne, doporučený den je oranžově, u přesunutého
   „Vrátit“.
-- **Přeplánovat týden:** vybereš dny, kdy můžeš. Dlouhé a klíčové tréninky mají přednost,
-  nejvýš dva vytrvalostní tréninky denně, dva náročné dny po sobě se nepotkají. Co se nevejde,
-  se označí jako vynechané (jde vrátit). Ve stejném okně jde **prohodit dva dny**.
+- **Přeplánovat týden:** odškrtneš dny, kdy nemůžeš. Tréninky na ostatních dnech zůstanou,
+  přesunou se jen ty z odškrtnutých dnů. Dlouhé a klíčové mají přednost (můžou odsunout lehký
+  trénink), nejvýš dva vytrvalostní tréninky denně a dva náročné ne vedle sebe, když to jde. Co se
+  nevejde, se označí jako vynechané (jde vrátit). Ve stejném okně jde **prohodit dva dny**.
 - **Původní rozvrh** vrátí celý týden, **Úpravy → Přesunuté tréninky** ukáže všechny přesuny.
 - Kalendář (.ics) má tréninky v nových dnech a záloha přesuny obsahuje. Nové vyplnění dotazníku přesuny zruší.
 
