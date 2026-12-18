@@ -6,7 +6,7 @@ OUT = os.path.join(HERE, '..', 'dist', 'index.html')
 CSS = ['style.css', 'fit.css']
 JS = ['foods.js', 'gen.js', 'fitcore.js', 'fitui.js', 'app.js', 'appicon.js']
 # binary files referenced as @name in the page; replaced by their base64 text
-ASSETS = ['favicon.png', 'apple-touch-icon.png', 'app-icon.png', 'archivo.woff2']
+ASSETS = ['favicon.png', 'apple-touch-icon.png', 'app-icon.png', 'monasans-latin.woff2', 'monasans-latin-ext.woff2']
 PHOTOS = os.path.join(HERE, 'photos')
 
 
@@ -57,7 +57,7 @@ def short_credit(p):
 
 def build():
     page = read('shell.html')
-    font_note = ('/* Archivo – ' + read('OFL-Archivo.txt').strip().replace('*/', '* /') + ' */\n')
+    font_note = ('/* Mona Sans – ' + read('OFL-MonaSans.txt').strip().replace('*/', '* /') + ' */\n')
     page = page.replace('/*@STYLE*/', font_note + ''.join(read(n) for n in CSS), 1)
     page = page.replace('/*@SCRIPT*/', ''.join(read(n) for n in JS), 1)
     page = page.replace('<!--@ICONS-->', read('icons.svg').strip(), 1)

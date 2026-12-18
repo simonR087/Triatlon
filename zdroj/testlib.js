@@ -63,11 +63,21 @@ async function contrastAudit(page) {
     const over = (top, bot) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + bot[i] * (1 - a)).concat(1); };
     const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
     const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    // a control may paint its face with an absolutely positioned ::before (the slanted buttons): that face is
+    // what sits behind the text, so it counts as the element's top background layer
+    const face = (e) => {
+      const p = getComputedStyle(e, '::before');
+      if (p.content === 'none' || p.content === 'normal' || p.position !== 'absolute') return null;
+      const b = rgba(p.backgroundColor), r = e.getBoundingClientRect();
+      return b[3] > 0 && parseFloat(p.width) >= r.width * 0.8 && parseFloat(p.height) >= r.height * 0.8 ? b : null;
+    };
     const bgOf = (el) => {
       const chain = [];
       for (let e = el; e; e = e.parentElement) {
         const cs = getComputedStyle(e);
         if (cs.backgroundImage !== 'none' || e.matches('.photo, figure, .hr-bar i.top')) return null;
+        const f = face(e);
+        if (f) { chain.push(f); if (f[3] >= 1) break; }
         const b = rgba(cs.backgroundColor);
         if (b[3] > 0) { chain.push(b); if (b[3] >= 1) break; }
       }
