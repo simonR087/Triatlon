@@ -24,11 +24,27 @@ const ROUTES = ['plan', 'prehled', 'zony', 'zavod', 'upravy', 'jidlo', 'fit'];
       T.ok(await page.locator('#pv-week .pv-day').count() === 7, `${tag}: landing preview week is not filled`);
       T.ok(await page.locator('.dist-table tbody tr').count() === 4, `${tag}: distance table should have 4 rows`);
       await check('landing');
-      if (await page.locator('#photo-store').count()) {
+      // photos: whichever are embedded must decode, carry alt text and be credited with a licence link
+      const store = await page.evaluate(() => { const t = document.getElementById('photo-store'); return t ? [...t.content.querySelectorAll('[data-photo]')].map((d) => d.dataset.photo) : []; });
+      const has = (...ids) => ids.some((id) => store.includes(id));
+      if (has('hero')) {
         T.ok(await page.locator('#ph-band img').count() === 1, `${tag}: landing photo band is empty`);
-        const reduce = await page.evaluate(() => getComputedStyle(document.querySelector('#ph-band img')).animationName);
-        T.ok(reduce && reduce !== 'none', `${tag}: photo does not move`);
+        const moving = await page.evaluate(() => getComputedStyle(document.querySelector('#ph-band img')).animationName);
+        T.ok(moving && moving !== 'none', `${tag}: photo does not move`);
       }
+      T.ok((await page.locator('#ph-trio .tri-f').count()) === (has('swim') && has('bike') && has('run') ? 3 : 0), `${tag}: discipline photos shown incompletely`);
+      const credited = await page.locator('.site-footer .credits a[rel~="license"]').count();
+      T.ok(credited === store.length, `${tag}: ${store.length} photos but ${credited} licence links in the footer`);
+      const photoProblems = async () => page.evaluate(async () => {
+        const out = [];
+        for (const img of document.querySelectorAll('.photo img')) {
+          try { await img.decode(); } catch (e) { out.push('does not decode: ' + img.alt); }
+          if (!img.alt.trim()) out.push('photo without alt text');
+          else if (!img.naturalWidth) out.push('empty photo: ' + img.alt);
+        }
+        return out;
+      });
+      for (const m of await photoProblems()) T.fail(`${tag} landing: ${m}`);
 
       await fillWizard(page);
       for (const r of ROUTES) {
@@ -37,6 +53,10 @@ const ROUTES = ['plan', 'prehled', 'zony', 'zavod', 'upravy', 'jidlo', 'fit'];
         T.ok(await page.locator('#v-app').isVisible(), `${tag} #${r}: app view hidden`);
         T.ok((await page.locator('#tabs a[aria-current="page"]').getAttribute('href')) === '#' + r, `${tag} #${r}: tab not marked as current`);
         await check('#' + r);
+        // tab heads borrow a photo: Jídlo the food photo, Fitting the bike, Závod the run
+        const want = { jidlo: has('food'), fit: has('fit', 'bike'), zavod: has('race', 'run') }[r];
+        if (want !== undefined) T.ok((await page.locator('#app-body .photo img').count()) > 0 === want, `${tag} #${r}: photo ${want ? 'missing' : 'unexpected'}`);
+        for (const m of await photoProblems()) T.fail(`${tag} #${r}: ${m}`);
       }
 
       // week: open a session, then the stretch routine; both close with the close button / Escape

@@ -21,7 +21,12 @@ def photos():
     if not os.path.exists(path):
         return {}
     with open(path, encoding='utf-8') as f:
-        return {p['id']: p for p in json.load(f)}
+        listed = json.load(f)
+    # a listed photo whose file is missing is skipped, so photos can be added or removed one by one
+    missing = [p['file'] for p in listed if not os.path.exists(os.path.join(PHOTOS, p['file']))]
+    if missing:
+        print('photos skipped (file missing):', ', '.join(missing))
+    return {p['id']: p for p in listed if p['file'] not in missing}
 
 
 def esc(s):
@@ -36,7 +41,10 @@ def figure(p, cls='photo drift', extra_style=''):
 
 
 def credit(p):
-    return f'{esc(p["what"])}: {esc(p["author"])}, <a href="{esc(p["page"])}" rel="noopener" target="_blank">{esc(p["license"])}</a>'
+    # CC licences: author, source, licence (linked) and that the photo was cropped and scaled
+    lic = f'<a href="{esc(p["license_url"])}" rel="noopener license" target="_blank">{esc(p["license"])}</a>' if p.get('license_url') else esc(p['license'])
+    return (f'{esc(p["what"])}: <a href="{esc(p["page"])}" rel="noopener" target="_blank">{esc(p["author"])}</a>, {lic}'
+            + (', oříznuto a zmenšeno' if p.get('edited', True) else ''))
 
 
 def build():
@@ -51,7 +59,7 @@ def build():
         page = page.replace('<!--@PHOTO-STORE-->', '<template id="photo-store">' + ''.join(
             f'<div data-photo="{esc(p["id"])}" data-cap="{esc(p.get("caption", p["what"]))}" data-credit="{esc(p["author"])}, {esc(p["license"])}">'
             + figure(p, 'photo drift', p.get('style', '')) + '</div>' for p in P.values()) + '</template>', 1)
-        page = page.replace('<!--@PHOTO-CREDITS-->', '<p>Fotografie (Wikimedia Commons): ' + ' · '.join(credit(p) for p in P.values()) + '.</p>', 1)
+        page = page.replace('<!--@PHOTO-CREDITS-->', '<p>Fotografie z Wikimedia Commons: ' + ' · '.join(credit(p) for p in P.values()) + '.</p>', 1)
     for n in ASSETS:
         page = page.replace('@' + n, base64.b64encode(read(n, 'rb')).decode('ascii'))
     return page

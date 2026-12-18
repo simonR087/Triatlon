@@ -36,9 +36,11 @@
     const el = photoEl(id);
     return el ? `<div class="${cls}">${el.innerHTML}<p class="photo-cap"><span><b>${esc(el.dataset.cap)}</b></span><span>Foto: ${esc(el.dataset.credit)}</span></p></div>` : '';
   }
+  // a tab without its own photo borrows a fitting one
   const PHOTO_FALLBACK = { fit: 'bike', race: 'run' };
+  const photoFor = (id, cls) => (id ? photoFig(id, cls) || (PHOTO_FALLBACK[id] ? photoFig(PHOTO_FALLBACK[id], cls) : '') : '');
   function tabHead(id, title, lead) {
-    const ph = id ? photoFig(id) || (PHOTO_FALLBACK[id] ? photoFig(PHOTO_FALLBACK[id]) : '') : '';
+    const ph = photoFor(id);
     return `<div class="${ph ? 'tab-photo' : 'tab-h'}"><div class="tp-t"><h1>${title}</h1>${lead ? `<p>${lead}</p>` : ''}</div>${ph}</div>`;
   }
 
@@ -1298,7 +1300,7 @@
         <div><b>${F.hms(R.runS)}</b><span>Běh ${F.num(D.runKm, 1)} km · ${F.mmss(R.runPace)}/km</span></div>
       </div></div>
       <p class="small muted" style="margin-top:10px">Odhad počítá s neoprenem, bezvětřím a průměrnými depy. Po nových testech v záložce Zóny se zpřesní.</p>
-      ${photoFig('race') ? `<div class="race-photo">${photoFig('race')}</div>` : ''}
+      ${photoFor('race', 'race-photo')}
     <div class="grid-2" style="margin-top:22px">
       <div class="card"><h2>Rozložení sil</h2>
         <ol class="steps c-swim"><li class="main"><span class="k">Plavání</span>Start v klidu z boku nebo zezadu, pokud nejsi silný plavec. Prvních 100–200 m rychleji, pak ${esc(G.tgt(P, 'swim', 'RP'))}. Orientace každých 6–8 temp.</li></ol>

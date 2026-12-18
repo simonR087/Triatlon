@@ -277,7 +277,7 @@ details > summary { cursor: pointer; }
 
 /* photos (few, real, credited); the only motion is a slow drift */
 .photo { position: relative; margin: 0; overflow: hidden; background: var(--rule); }
-.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 50%); }
 .photo.drift img { animation: drift 26s ease-in-out infinite alternate; transform-origin: var(--fx, 50%) var(--fy, 50%); will-change: transform; }
 @keyframes drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.09) translate(var(--dx, -1.5%), var(--dy, -1%)); } }
 .photo-cap { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--ink-3); }
@@ -293,7 +293,7 @@ details > summary { cursor: pointer; }
 .race-photo { margin-top: 22px; }
 .race-photo .photo { aspect-ratio: 21 / 9; }
 .tab-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 24px; align-items: end; margin: 18px 0 8px; }
-.tab-photo .photo { aspect-ratio: 16 / 9; }
+.tab-photo .photo { aspect-ratio: 12 / 5; }
 @media (max-width: 700px) { .tab-photo { grid-template-columns: 1fr; gap: 12px; } .tab-photo .photo { aspect-ratio: 21 / 9; } }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .trio .photo { aspect-ratio: 4 / 5; }
