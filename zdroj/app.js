@@ -37,7 +37,7 @@
     return el ? `<div class="${cls}">${el.innerHTML}<p class="photo-cap"><span><b>${esc(el.dataset.cap)}</b></span><span>Foto: ${esc(el.dataset.credit)}</span></p></div>` : '';
   }
   // a tab without its own photo borrows a fitting one
-  const PHOTO_FALLBACK = { fit: 'bike', race: 'run' };
+  const PHOTO_FALLBACK = { fit: 'bike', race: 'hero' };
   const photoFor = (id, cls) => (id ? photoFig(id, cls) || (PHOTO_FALLBACK[id] ? photoFig(PHOTO_FALLBACK[id], cls) : '') : '');
   function tabHead(id, title, lead) {
     const ph = photoFor(id);
@@ -1293,10 +1293,10 @@
         <p class="cap" style="margin:8px 0 0">Odhad cílového času podle současné výkonnosti${tgtT ? ` · tvůj cíl ${F.hms(tgtT)}${tgtT < R.total * 0.95 ? ' – zatím ambiciózní' : tgtT > R.total * 1.05 ? ' – máš rezervu' : ' – sedí'}` : ''}</p></div>
         <div class="field" style="margin:0;min-width:180px"><label for="rcourse">Trať kola</label><select id="rcourse">${Object.entries(G.COURSE).map(([k, v]) => `<option value="${k}" ${k === course ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div></section>
       <div class="racebar" style="height:40px;margin-top:20px" role="img" aria-label="Rozložení času v závodě">${parts.map(([c, l, t]) => `<div class="${c}" style="width:${(t / R.total) * 100}%" title="${l} ${F.hms(t)}">${c === 'tr' ? '' : l}</div>`).join('')}</div>
-      <div class="score" style="margin-top:12px"><div>
-        <div><b>${F.hms(R.swimS)}</b><span>Plavání ${F.meters(D.swimM)} · ${F.mmss(R.swimPace)}/100 m</span></div>
+      <div class="score" style="margin-top:12px;--cell:140px"><div>
+        <div><b>${F.hms(R.swimS)}</b><span>Plavání ${F.meters(D.swimM)} · ${F.mmss(R.swimPace)}/100&nbsp;m</span></div>
         <div><b>${F.hms(R.t1 + R.t2)}</b><span>Obě depa</span></div>
-        <div><b>${F.hms(R.bikeS)}</b><span>Kolo ${D.bikeKm} km · ${F.num(R.bikeKmh, 1)} km/h${R.watts ? ' · ' + Math.round(R.watts) + ' W' : ''}</span></div>
+        <div><b>${F.hms(R.bikeS)}</b><span>Kolo ${D.bikeKm} km · ${F.num(R.bikeKmh, 1)} km/h${R.watts ? ' · ' + Math.round(R.watts) + '&nbsp;W' : ''}</span></div>
         <div><b>${F.hms(R.runS)}</b><span>Běh ${F.num(D.runKm, 1)} km · ${F.mmss(R.runPace)}/km</span></div>
       </div></div>
       <p class="small muted" style="margin-top:10px">Odhad počítá s neoprenem, bezvětřím a průměrnými depy. Po nových testech v záložce Zóny se zpřesní.</p>

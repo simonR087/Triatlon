@@ -38,6 +38,7 @@ const ROUTES = ['plan', 'prehled', 'zony', 'zavod', 'upravy', 'jidlo', 'fit'];
       const photoProblems = async () => page.evaluate(async () => {
         const out = [];
         for (const img of document.querySelectorAll('.photo img')) {
+          if (img.closest('[hidden]')) continue; // only the screen on view
           try { await img.decode(); } catch (e) { out.push('does not decode: ' + img.alt); }
           if (!img.alt.trim()) out.push('photo without alt text');
           else if (!img.naturalWidth) out.push('empty photo: ' + img.alt);
@@ -53,8 +54,8 @@ const ROUTES = ['plan', 'prehled', 'zony', 'zavod', 'upravy', 'jidlo', 'fit'];
         T.ok(await page.locator('#v-app').isVisible(), `${tag} #${r}: app view hidden`);
         T.ok((await page.locator('#tabs a[aria-current="page"]').getAttribute('href')) === '#' + r, `${tag} #${r}: tab not marked as current`);
         await check('#' + r);
-        // tab heads borrow a photo: Jídlo the food photo, Fitting the bike, Závod the run
-        const want = { jidlo: has('food'), fit: has('fit', 'bike'), zavod: has('race', 'run') }[r];
+        // tab heads borrow a photo: Jídlo the food photo, Fitting the bike, Závod the open-water start
+        const want = { jidlo: has('food'), fit: has('fit', 'bike'), zavod: has('race', 'hero') }[r];
         if (want !== undefined) T.ok((await page.locator('#app-body .photo img').count()) > 0 === want, `${tag} #${r}: photo ${want ? 'missing' : 'unexpected'}`);
         for (const m of await photoProblems()) T.fail(`${tag} #${r}: ${m}`);
       }

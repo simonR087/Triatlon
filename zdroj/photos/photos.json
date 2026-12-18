@@ -1,42 +1,7 @@
 [
-  {
-    "id": "hero", "file": "hero.webp", "w": 1120, "h": 630,
-    "alt": "Hromadný start plavání na jezeře: desítky triatlonistů v neoprenech a žlutých čepicích, na břehu diváci a stromy.",
-    "what": "Start plavání (Weiswampach 2007)", "caption": "Start plavání · Weiswampach 2007",
-    "author": "Steven Fruitsmaak", "license": "CC BY-SA 3.0", "license_url": "https://creativecommons.org/licenses/by-sa/3.0/deed.cs",
-    "page": "https://commons.wikimedia.org/wiki/File:Weiswampach_triathlon_2007_men_swimming_start.jpg",
-    "style": "--fx: 36%; --fy: 62%"
-  },
-  {
-    "id": "swim", "file": "swim.webp", "w": 560, "h": 700,
-    "alt": "Plavec kraulem, paže nad hladinou.",
-    "what": "Kraul", "caption": "Kraul",
-    "author": "cmaccubbin, úprava O.Taris", "license": "CC BY 2.0", "license_url": "https://creativecommons.org/licenses/by/2.0/deed.cs",
-    "page": "https://commons.wikimedia.org/wiki/File:Crawl_stroke_2.jpg",
-    "style": "--fx: 50%; --fy: 50%"
-  },
-  {
-    "id": "bike", "file": "bike.webp", "w": 960, "h": 640,
-    "alt": "Cyklista na prázdné silnici mezi travnatými kopci, nad obzorem večerní mraky.",
-    "what": "Cyklista u Piatra Arsă", "caption": "Kolo · Piatra Arsă, Rumunsko",
-    "author": "David Marcu", "license": "CC0 1.0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.cs",
-    "page": "https://commons.wikimedia.org/wiki/File:Cycling_in_the_countryside_(Unsplash).jpg",
-    "style": "--fx: 80%; --fy: 70%"
-  },
-  {
-    "id": "run", "file": "run.webp", "w": 960, "h": 640,
-    "alt": "Běžec na štěrkové cestě mezi poli.",
-    "what": "Běžec na polní cestě", "caption": "Běh · polní cesta",
-    "author": "Jenny Hill", "license": "CC0 1.0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.cs",
-    "page": "https://commons.wikimedia.org/wiki/File:Man_running_on_rural_path.jpg",
-    "style": "--fx: 70%; --fy: 50%"
-  },
-  {
-    "id": "food", "file": "food.webp", "w": 960, "h": 640,
-    "alt": "Dvě dřevěné misky ovesné kaše s plátky banánu a kakaovými boby na mramorové desce.",
-    "what": "Ovesná kaše s banánem", "caption": "Ovesná kaše s banánem",
-    "author": "Ella Olsson", "license": "CC BY 2.0", "license_url": "https://creativecommons.org/licenses/by/2.0/deed.cs",
-    "page": "https://commons.wikimedia.org/wiki/File:Banana_Oatmeal_Breakfast_Bowl_(44302857265).jpg",
-    "style": "--fx: 50%; --fy: 50%"
-  }
+  {"id": "hero", "file": "hero.webp", "w": 1120, "h": 630, "alt": "Hromadný start plavání na jezeře: desítky triatlonistů v neoprenech a žlutých čepicích, na břehu diváci a stromy.", "what": "Start plavání (Weiswampach 2007)", "caption": "Start plavání · Weiswampach 2007", "author": "Steven Fruitsmaak", "license": "CC BY-SA 3.0", "license_url": "https://creativecommons.org/licenses/by-sa/3.0/deed.cs", "page": "https://commons.wikimedia.org/wiki/File:Weiswampach_triathlon_2007_men_swimming_start.jpg", "style": "--fx: 36%; --fy: 62%"},
+  {"id": "swim", "file": "swim.webp", "w": 512, "h": 640, "alt": "Kraul v bazénu: nádech do strany, vedle dělicí lana dráhy.", "what": "Kraul", "caption": "Kraul v bazénu", "author": "cmaccubbin, úprava O.Taris", "license": "CC BY 2.0", "license_url": "https://creativecommons.org/licenses/by/2.0/deed.cs", "page": "https://commons.wikimedia.org/wiki/File:Crawl_stroke_2.jpg", "style": "--fx: 50%; --fy: 50%"},
+  {"id": "bike", "file": "bike.webp", "w": 960, "h": 640, "alt": "Cyklista na prázdné silnici mezi travnatými kopci, nad obzorem večerní mraky.", "what": "Cyklista u Piatra Arsă", "caption": "Kolo · Piatra Arsă, Rumunsko", "author": "David Marcu", "license": "CC0 1.0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.cs", "page": "https://commons.wikimedia.org/wiki/File:Cycling_in_the_countryside_(Unsplash).jpg", "style": "--fx: 80%; --fy: 70%"},
+  {"id": "run", "file": "run.webp", "w": 560, "h": 700, "alt": "Běžec v bordové bundě na štěrkové cestě mezi loukami, za ním modrá obloha.", "what": "Běžec na polní cestě", "caption": "Běh · polní cesta", "author": "Jenny Hill", "license": "CC0 1.0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.cs", "page": "https://commons.wikimedia.org/wiki/File:Man_running_on_rural_path.jpg", "style": "--fx: 50%; --fy: 40%"},
+  {"id": "food", "file": "food.webp", "w": 960, "h": 640, "alt": "Dvě dřevěné misky ovesné kaše s plátky banánu a kakaovými boby na mramorové desce.", "what": "Ovesná kaše s banánem", "caption": "Ovesná kaše s banánem", "author": "Ella Olsson", "license": "CC BY 2.0", "license_url": "https://creativecommons.org/licenses/by/2.0/deed.cs", "page": "https://commons.wikimedia.org/wiki/File:Banana_Oatmeal_Breakfast_Bowl_(44302857265).jpg", "style": "--fx: 50%; --fy: 50%"}
 ]

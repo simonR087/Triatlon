@@ -27,9 +27,21 @@ velká úzká čísla, papír a inkoust.
   ořezané na latinku s češtinou (`archivo.woff2`, 59 kB). Build ho vloží do stránky, žádné CDN.
 - **Ikony:** vlastní SVG sprite `icons.svg` (mřížka 24 px, tah 2 px), v kódu `ico('bike')`.
   Logo je časová osa závodu ze tří úseků, poslední oranžový.
-- **Fotky:** pár skutečných fotografií s volnou licencí z Wikimedia Commons ve složce
-  `photos/` (WebP) a jejich seznam `photos/photos.json` (autor, licence, odkaz). Pomalu se
-  přibližují (26 s), při „omezit pohyb“ stojí. Bez složky `photos/` stránka funguje bez fotek.
+- **Fotky:** pět skutečných fotografií s volnou licencí z Wikimedia Commons (CC BY-SA 3.0,
+  CC BY 2.0, CC0) ve složce `photos/` jako WebP, oříznuté a zmenšené. Seznam
+  `photos/photos.json` má u každé popis, autora, licenci, odkaz a ohnisko ořezu (`--fx`, `--fy`).
+  Build každou vloží jednou a aplikace ji zkopíruje tam, kde je potřeba:
+
+  | fotka | kde |
+  | --- | --- |
+  | `hero` – start plavání na jezeře | úvod pod ukázkovým týdnem, záložka Závod |
+  | `swim`, `bike`, `run` | úvod, trojice 01–03 (jen když jsou všechny tři) |
+  | `bike` | záložka Fitting |
+  | `food` – ovesná kaše | záložka Jídlo |
+
+  Velké fotky se pomalu přibližují (26 s), trojice se přiblíží při najetí myší. Při „omezit
+  pohyb“ stojí, v tmavém režimu jsou lehce ztlumené. Autor a licence jsou u fotky i v patičce.
+  Chybějící soubor build přeskočí, bez složky `photos/` stránka funguje bez fotek.
 
 ## Přesouvání tréninků
 
@@ -63,7 +75,7 @@ jdou s tréninkem.
 | `*.png` | favicon, ikona pro iOS, ikona aplikace (z loga) |
 | `test-gen.js`, `test-gen.snapshot.json` | generátor dává stejné plány jako 15. 12. (160 profilů) + invarianty |
 | `testlib.js` | společné pomocné funkce testů v prohlížeči |
-| `e2e-redesign.js` | všechny obrazovky: světlý/tmavý režim, mobil/desktop, kontrast, ikony, dialogy |
+| `e2e-redesign.js` | všechny obrazovky: světlý/tmavý režim, mobil/desktop, kontrast, ikony, dialogy, fotky (načtení, popis, licence, pohyb) |
 | `e2e-moves.js` | přesun, přeplánování, prohození, vrácení, kalendář, uložení |
 
 ## Build a testy

@@ -279,6 +279,8 @@ details > summary { cursor: pointer; }
 .photo { position: relative; margin: 0; overflow: hidden; background: var(--rule); }
 .photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 50%); }
 .photo.drift img { animation: drift 26s ease-in-out infinite alternate; transform-origin: var(--fx, 50%) var(--fy, 50%); will-change: transform; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .photo img { filter: brightness(.84) saturate(.92); } }
+:root[data-theme=dark] .photo img { filter: brightness(.84) saturate(.92); }
 @keyframes drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.09) translate(var(--dx, -1.5%), var(--dy, -1%)); } }
 .photo-cap { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--ink-3); }
 .photo-cap b { font-stretch: 87%; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; font-size: 11px; color: var(--ink-2); }
@@ -291,7 +293,8 @@ details > summary { cursor: pointer; }
 .tab-h p, .tab-photo .tp-t p { margin: 0 0 4px; color: var(--ink-2); max-width: 34em; }
 .tp-p { min-width: 0; }
 .race-photo { margin-top: 22px; }
-.race-photo .photo { aspect-ratio: 21 / 9; }
+.race-photo .photo { aspect-ratio: 3 / 1; }
+@media (max-width: 640px) { .race-photo .photo { aspect-ratio: 16 / 9; } }
 .tab-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 24px; align-items: end; margin: 18px 0 8px; }
 .tab-photo .photo { aspect-ratio: 12 / 5; }
 @media (max-width: 700px) { .tab-photo { grid-template-columns: 1fr; gap: 12px; } .tab-photo .photo { aspect-ratio: 21 / 9; } }
@@ -301,6 +304,7 @@ details > summary { cursor: pointer; }
 .tri-f figcaption { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; border-top: 2px solid var(--ink); padding-top: 6px; font-stretch: 75%; font-weight: 750; font-size: 18px; text-transform: uppercase; letter-spacing: .02em; }
 .tri-f figcaption b { font-stretch: 62%; font-weight: 800; color: var(--signal-ink); font-size: 18px; }
 .ph-trio { padding-top: 0; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .tri-f .photo img { transition: transform 1.6s cubic-bezier(.2, .6, .2, 1); } .tri-f:hover .photo img { transform: scale(1.045); } }
 @media (max-width: 640px) { .trio { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } }
 .credits { font-size: 12px; color: var(--ink-3); }
 .credits a { color: var(--ink-2); }
