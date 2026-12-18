@@ -1,31 +1,31 @@
 /* Bike-fit tab */
-.fit-stage { position: relative; margin: 12px 0; background: #000; border-radius: 10px; overflow: hidden; }
+.fit-stage { position: relative; margin: 12px 0; background: #000; border-radius: var(--r); overflow: hidden; }
 .fit-stage video, .fit-stage canvas { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
 .fit-stage canvas { cursor: crosshair; }
 .fit-stage video[hidden], .fit-stage canvas[hidden] { display: none; }
-.fit-prog { height: 6px; background: var(--soft); border-radius: 3px; margin-top: 10px; overflow: hidden; }
-.fit-prog > div { height: 100%; width: 0; background: var(--brand); transition: width .2s; }
-.fit-vid { margin-top: 14px; }
+.fit-prog { height: 6px; background: var(--rule); margin-top: 10px; overflow: hidden; }
+.fit-prog > div { height: 100%; width: 0; background: var(--signal); transition: width .2s; }
+.fit-vid { margin-top: 18px; }
 .fit-file { cursor: pointer; }
 .fit-fix { margin-top: 10px; }
 .fit-fix summary { cursor: pointer; }
 .fit-items { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 12px; }
-.fit-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+.fit-item { border-top: 1.5px solid var(--ink); padding: 10px 0 6px; }
 .fit-table { width: 100%; border-collapse: collapse; }
 .fit-table th, .fit-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.fit-table th { color: var(--muted); font-weight: 600; }
+.fit-table th { color: var(--ink-3); font-stretch: 87%; font-weight: 600; font-size: 11px; letter-spacing: .085em; text-transform: uppercase; border-bottom: 1.5px solid var(--ink); }
 .fit-guide { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .fit-fig { width: 100%; height: auto; color: var(--ink-2); }
 @media (max-width: 640px) { .fit-guide { grid-template-columns: 1fr; } .fit-fig { max-width: 260px; } }
 /* animated how-to */
 .fa { margin: 4px 0 18px; }
-.fa svg { display: block; width: 100%; height: auto; background: var(--soft); border-radius: 12px; }
+.fa svg { display: block; width: 100%; height: auto; background: var(--sheet); border: 1px solid var(--rule); }
 .fa-cap { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; min-height: 3.6em; }
 .fa-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .fa-dots { display: flex; gap: 2px; }
 .fa-d { width: 30px; height: 30px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
-.fa-d::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); }
-.fa-d[aria-current=true]::after { background: var(--brand); width: 22px; border-radius: 5px; }
+.fa-d::after { content: ""; width: 10px; height: 10px; background: var(--rule-2); }
+.fa-d[aria-current=true]::after { background: var(--signal); width: 22px; }
 .fa-bike { stroke: var(--muted); }
 .fa-trainer { stroke: var(--ink-2); }
 .fa-trainer-f, .fa-shoe { fill: var(--ink-2); }
@@ -49,7 +49,7 @@
 .fa-cone.ok { fill: color-mix(in srgb, var(--ok) 16%, transparent); }
 .fa-cone.bad { fill: color-mix(in srgb, var(--danger) 16%, transparent); }
 .fa-cam { fill: var(--ink); }
-.fa-lens { fill: var(--brand); }
+.fa-lens { fill: var(--signal); }
 .fa-phone { fill: var(--ink); }
 .fa-screen { fill: var(--surface); }
 .fa-safe { fill: none; stroke: var(--brand); stroke-dasharray: 5 5; }

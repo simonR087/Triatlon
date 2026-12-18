@@ -33,7 +33,7 @@
   function render(body) {
     const D = load();
     const tabs = [['nove', 'Nové měření'], ['historie', 'Historie'], ['navod', 'Jak natáčet']];
-    body.innerHTML = `<div class="row" style="margin-bottom:14px">${tabs.map(([k, l]) => `<button class="chip" aria-pressed="${sub === k}" data-fsub="${k}">${l}</button>`).join('')}</div><div id="fbody"></div>
+    body.innerHTML = `<div class="subtabs">${tabs.map(([k, l]) => `<button class="chip" aria-pressed="${sub === k}" data-fsub="${k}">${l}</button>`).join('')}</div><div id="fbody"></div>
       <p class="small muted" style="margin-top:16px">Videa se nikam neposílají ani neukládají, zpracují se jen v tomto prohlížeči. Uloží se jen naměřené úhly. Fitting z videa je orientační pomůcka, ne lékařská rada. Když tě něco bolí, poraď se s fyzioterapeutem nebo profesionálním fitterem.</p>`;
     $$('[data-fsub]', body).forEach((b) => b.addEventListener('click', () => { sub = b.dataset.fsub; render(body); }));
     const fb = $('#fbody', body);
@@ -131,7 +131,7 @@
     const DUR = [9000, 7000, 6500, 7000, 6500];
     box.innerHTML = `<div class="fa"><svg viewBox="0 0 640 360" role="img" aria-label="Animovaný návod, jak natočit video a kam nalepit nálepky"><g id="fa-g"></g></svg>
       <div class="fa-cap"><strong id="fa-t"></strong><span class="small" id="fa-s"></span></div>
-      <div class="fa-ctl"><button class="btn btn-ghost btn-sm" id="fa-prev" aria-label="Předchozí krok">◀</button><span class="fa-dots">${ANIM_SCENES.map((x, i) => `<button class="fa-d" data-sc="${i}" aria-label="Krok ${i + 1}: ${x.t}"></button>`).join('')}</span><button class="btn btn-ghost btn-sm" id="fa-next" aria-label="Další krok">▶</button><button class="btn btn-ghost btn-sm" id="fa-play"></button></div></div>`;
+      <div class="fa-ctl"><button class="btn btn-ghost btn-sm" id="fa-prev" aria-label="Předchozí krok"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><span class="fa-dots">${ANIM_SCENES.map((x, i) => `<button class="fa-d" data-sc="${i}" aria-label="Krok ${i + 1}: ${x.t}"></button>`).join('')}</span><button class="btn btn-ghost btn-sm" id="fa-next" aria-label="Další krok"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button class="btn btn-ghost btn-sm" id="fa-play"></button></div></div>`;
     const g = $('#fa-g', box);
     const go = (i) => { sc = (i + ANIM_SCENES.length) % ANIM_SCENES.length; t0 = performance.now(); caption(); if (!playing) frame(performance.now()); };
     const caption = () => { $('#fa-t', box).textContent = `${sc + 1}/${ANIM_SCENES.length} · ${ANIM_SCENES[sc].t}`; $('#fa-s', box).textContent = ANIM_SCENES[sc].s; $$('.fa-d', box).forEach((d, i) => d.setAttribute('aria-current', i === sc)); $('#fa-play', box).textContent = playing ? 'Pauza' : 'Přehrát'; };
@@ -208,7 +208,7 @@
   // ---------- profile ----------
   function profile(el, D, outer) {
     const p = D.prof || { bike: 'road', style: 'sport', crankMm: 172.5, saddleMm: '', heightCm: '', pains: [] };
-    el.innerHTML = `<div class="card" style="max-width:760px"><h2>${D.prof ? 'Kolo a potíže' : 'Fitting – nejdřív pár otázek'}</h2>
+    el.innerHTML = `<div class="card" style="max-width:760px"><h2>${D.prof ? 'Kolo a potíže' : 'Nejdřív pár otázek'}</h2>
       <p class="muted small">Podle toho vyberu cílové úhly. Měř a nastavuj vždy jen jedno kolo.</p>
       <div class="field"><span class="lbl">Kolo</span><div class="options">${[['road', 'Silniční'], ['tt', 'Časovka / triatlon']].map(([k, l]) => `<label class="opt"><input type="radio" name="f-bike" value="${k}" ${p.bike === k ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
       <div class="field"><span class="lbl">Jaký posed chceš</span><div class="options">${[['comfort', 'Pohodlný', 'dlouhé jízdy, záda na prvním místě'], ['sport', 'Sportovní', 'běžný trénink'], ['race', 'Závodní', 'nízko a rychle, jsi ohebný']].map(([k, l, s]) => `<label class="opt"><input type="radio" name="f-style" value="${k}" ${p.style === k ? 'checked' : ''}><span>${l}<small>${s}</small></span></label>`).join('')}</div></div>
@@ -383,7 +383,7 @@
     box.innerHTML = `${notes.length ? `<div class="callout callout-warn small" style="margin-top:10px">${notes.map(esc).join('<br>')}</div>` : ''}
       <details class="fit-fix" ${notes.length ? 'open' : ''}><summary class="small">Sedí popisky bodů na obrázku? Když ne, oprav je</summary>
       <p class="small muted">Vyber bod a pak klepni na obrázku na správnou nálepku. Pak dej Přepočítat.</p>
-      <div class="row" style="gap:6px">${keys.map((k) => `<button class="chip" data-lab="${k}" aria-pressed="false">${esc(FC.LABEL_CS[k])}${res.labels && res.labels[k] != null ? '' : ' ✕'}</button>`).join('')}</div>
+      <div class="row" style="gap:6px">${keys.map((k) => `<button class="chip" data-lab="${k}" aria-pressed="false">${esc(FC.LABEL_CS[k])}${res.labels && res.labels[k] != null ? '' : ' ×'}</button>`).join('')}</div>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn btn-primary btn-sm" data-recalc>Přepočítat</button><span class="small muted" data-fixmsg></span></div></details>`;
     let pick = null;
     $$('[data-lab]', box).forEach((b) => b.addEventListener('click', () => { pick = b.dataset.lab; $$('[data-lab]', box).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('[data-fixmsg]', box).textContent = 'Teď klepni na nálepku: ' + FC.LABEL_CS[pick]; }));
@@ -420,7 +420,7 @@
       const st = MAN_STEPS[si];
       if (!st) { finish(); return; }
       box.innerHTML = `<div class="callout callout-info small" style="margin-top:10px"><strong>Krok ${si + 1}/${MAN_STEPS.length}${st.n > 1 ? ` · ${rep + 1}/${st.n}` : ''}:</strong> ${esc(st.t)} ${st.rep ? esc(st.rep) : ''}<br>Teď klikni: <strong>${esc(MAN_CS[st.pts[pi]])}</strong></div>
-        <div class="row" style="gap:6px;margin-top:8px"><button class="btn btn-ghost btn-sm" data-fr="-30">−1 s</button><button class="btn btn-ghost btn-sm" data-fr="-1">◀ snímek</button><button class="btn btn-ghost btn-sm" data-fr="1">snímek ▶</button><button class="btn btn-ghost btn-sm" data-fr="30">+1 s</button>
+        <div class="row" style="gap:6px;margin-top:8px"><button class="btn btn-ghost btn-sm" data-fr="-30">−1 s</button><button class="btn btn-ghost btn-sm" data-fr="-1">‹ snímek</button><button class="btn btn-ghost btn-sm" data-fr="1">snímek ›</button><button class="btn btn-ghost btn-sm" data-fr="30">+1 s</button>
         <button class="btn btn-ghost btn-sm" data-undo>Zpět</button>${st.opt ? `<button class="btn btn-ghost btn-sm" data-skip>${st.skipFrom && pi >= st.skipFrom ? 'Přeskočit osy' : 'Přeskočit krok'}</button>` : ''}<button class="btn btn-ghost btn-sm" data-endman>Ukončit</button></div>`;
       $$('[data-fr]', box).forEach((b) => b.addEventListener('click', async () => { await seek(video, Math.max(0, Math.min(video.duration - 0.03, video.currentTime + (+b.dataset.fr) / 30))); cur = {}; pi = 0; grab(); ui(); }));
       $('[data-undo]', box).addEventListener('click', () => { if (pi > 0) { pi--; delete cur[st.pts[pi]]; drawManual(v, card, cur); ui(); } });

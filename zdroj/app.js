@@ -23,6 +23,24 @@
     brick: { l: 'Kolo + běh', d: 'bk' }, strength: { l: 'Posilování', d: 'st' }, race: { l: 'Závod', d: 'rn' },
   };
   const PH_CLASS = { prep: 'ph-prep', base: 'ph-base', build: 'ph-build', peak: 'ph-peak', taper: 'ph-taper', race: 'ph-race' };
+  const ico = (n, c) => `<svg class="ic${c ? ' ' + c : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const spIco = (sp) => (sp === 'brick' ? ico('bike') + ico('run') : ico({ swim: 'swim', bike: 'bike', run: 'run', strength: 'strength', race: 'race' }[sp] || 'dot'));
+  // "1 h 30 min" -> numbers in <b> (shown big), units stay small
+  const numHtml = (t) => String(t).split(/(\d(?:[\d\u00a0\u202f\u2009 ,.:]*\d)?)/).map((x, i) => (i % 2 ? `<b>${esc(x)}</b>` : esc(x))).join('');
+  const pad2 = (n) => String(n).padStart(2, '0');
+  // "3 h 30 min" -> "3<small>h</small>30<small>min</small>" (inside a big number)
+  const unitHtml = (t) => String(t).split(/(\d(?:[\d\u00a0\u202f\u2009 ,.:]*\d)?)/).map((x, i) => (i % 2 ? esc(x) : x.trim() ? `<small>${esc(x.trim())}</small>` : '')).join('');
+  // photos are embedded once in <template id="photo-store"> and copied where a tab needs them
+  const photoEl = (id) => { const tpl = document.getElementById('photo-store'); return tpl ? tpl.content.querySelector(`[data-photo="${id}"]`) : null; };
+  function photoFig(id, cls = 'tp-p') {
+    const el = photoEl(id);
+    return el ? `<div class="${cls}">${el.innerHTML}<p class="photo-cap"><span><b>${esc(el.dataset.cap)}</b></span><span>Foto: ${esc(el.dataset.credit)}</span></p></div>` : '';
+  }
+  const PHOTO_FALLBACK = { fit: 'bike', race: 'run' };
+  function tabHead(id, title, lead) {
+    const ph = id ? photoFig(id) || (PHOTO_FALLBACK[id] ? photoFig(PHOTO_FALLBACK[id]) : '') : '';
+    return `<div class="${ph ? 'tab-photo' : 'tab-h'}"><div class="tp-t"><h1>${title}</h1>${lead ? `<p>${lead}</p>` : ''}</div>${ph}</div>`;
+  }
 
   let S = store.get(KEY);
   if (!S || typeof S !== 'object' || !S.profile) S = null;
@@ -31,6 +49,7 @@
     PLAN = null;
     if (!S) return;
     try { PLAN = G.build(S.profile, S.events || []); } catch (e) { PLAN = { error: e.message }; }
+    applyMoves();
   }
   function save() { if (S) store.set(KEY, S); }
   rebuild();
@@ -53,12 +72,21 @@
   };
   const mainText = (s) => { if (s.exercises) { const t = s.exercises.map((e) => e.name.replace(/ s (jednoručkou|jednoručkami|činkou|gumou|osou.*)$/, '')).join(' · '); return t.length > 120 ? t.slice(0, 117) + '…' : t; } const m = (s.steps || []).find((x) => x.kind === 'main'); const t = m ? m.text : s.why || ''; return t.length > 120 ? t.slice(0, 117) + '…' : t; };
   const status = (s) => (S && S.status && S.status[s.id]) || null;
+  // duration: the first part big ("1 h 30 min"), the rest under it ("~11,6 km", "+ 20 min běh")
+  const durHtml = (s) => {
+    const t = sessDur(s), i = t.indexOf(' · '), j = t.indexOf(' + ');
+    const [big, sub] = j > 0 ? [t.slice(0, j), '+ ' + t.slice(j + 3)] : i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, ''];
+    return numHtml(big) + (sub ? `<span class="sub">${esc(sub)}</span>` : '');
+  };
+  function sessMarks(s, st) {
+    const rr = st && st.res;
+    return (st && st.s === 'done' ? `<span class="badge b-ok">${ico('check', 'xs')}hotovo</span>` : '') + (rr && rr.feel ? `<span class="badge b-muted">${FEEL_L[rr.feel]}</span>` : '') + (s.hard && s.sport !== 'race' ? '<span class="badge b-hard">klíčový</span>' : '') + (s.strLight ? '<span class="badge b-muted">lehčí</span>' : '') + (s.test ? '<span class="badge b-muted">test</span>' : '') + (s.status === 'sick' ? '<span class="badge b-muted">nemoc</span>' : s.status === 'missed' ? '<span class="badge b-muted">vynecháno</span>' : '') + (s.movedFrom ? `<span class="badge b-moved" title="Přesunuto z ${DOWL[dowOf(s.movedFrom)]}">${ico('swap', 'xs')}z ${DOWS[dowOf(s.movedFrom)].toLowerCase()}</span>` : '');
+  }
   function sessBtn(s) {
     const st = status(s);
-    const cls = ['sess', 'c-' + s.sport, st && st.s === 'done' ? 'done' : '', st && st.s === 'skip' ? 'skip' : '', s.status !== 'planned' ? 'sick' : ''].join(' ');
+    const cls = ['sess', 'c-' + s.sport, st && st.s === 'done' ? 'done' : '', st && st.s === 'skip' ? 'skip' : '', s.status !== 'planned' ? 'sick' : '', s.movedFrom ? 'moved' : ''].filter(Boolean).join(' ');
     const ph = s.phase2 ? `<span class="ph">${s.phase2 === 'am' ? '1. fáze' : '2. fáze'}</span>` : '';
-    const rr = st && st.res, badges = (rr && rr.feel ? ` <span class="badge b-muted">${FEEL_L[rr.feel]}</span>` : '') + (s.hard && s.sport !== 'race' ? ' <span class="badge b-hard">klíčový</span>' : '') + (s.strLight ? ' <span class="badge b-muted">lehčí</span>' : '') + (s.test ? ' <span class="badge b-muted">test</span>' : '') + (s.status === 'sick' ? ' <span class="badge b-muted">nemoc</span>' : s.status === 'missed' ? ' <span class="badge b-muted">vynecháno</span>' : '');
-    return `<button type="button" class="${cls}" data-sess="${esc(s.id)}"><span class="dot ${SP[s.sport].d}" style="margin-top:7px;background:var(--c)"></span><span><span class="t">${ph}${esc(s.title)}</span>${badges}<br><span class="s">${esc(mainText(s))}</span></span><span class="r num">${esc(sessDur(s))}</span></button>`;
+    return `<button type="button" class="${cls}" data-sess="${esc(s.id)}"><span class="si">${spIco(s.sport)}</span><span><span class="t">${ph}${esc(s.title)}</span><span class="mks">${sessMarks(s, st)}</span><span class="s">${esc(mainText(s))}</span></span><span class="r">${durHtml(s)}</span></button>`;
   }
   const findSess = (id) => { for (const w of PLAN.weeks) for (const s of w.sessions.concat(w.extras)) if (s.id === id) return { s, w }; return null; };
 
@@ -90,13 +118,20 @@
   function renderLanding() {
     if (landingDone) return;
     landingDone = true;
-    const cards = Object.entries(G.DIST).map(([k, D]) => {
+    const rows = Object.entries(G.DIST).map(([k, D]) => {
       const sw = D.swimM / 100 * 120, bk = D.bikeKm / 30 * 3600, rn = D.runKm * 330, tot = sw + bk + rn;
-      return `<div class="card"><h3>${esc(D.label)}</h3><p class="muted small" style="margin:0 0 6px">${F.meters(D.swimM)} plavání · ${D.bikeKm} km kolo · ${F.num(D.runKm, 1)} km běh${k === 'half' ? ' · tzv. „půlka“' : k === 'full' ? ' · tzv. „ironman“' : ''}</p>
-        <div class="racebar" aria-hidden="true"><div class="sw" style="width:${(sw / tot) * 100}%">${Math.round((sw / tot) * 100)} %</div><div class="bk" style="width:${(bk / tot) * 100}%">kolo ${Math.round((bk / tot) * 100)} %</div><div class="rn" style="width:${(rn / tot) * 100}%">běh ${Math.round((rn / tot) * 100)} %</div></div>
-        <p class="small muted" style="margin:6px 0 0">Doporučená příprava ${D.ideal}+ týdnů · ve vrcholu ${F.num(D.peak[0], 1)}–${F.num(D.peak[2], 1)} h týdně · aspoň ${D.minDays} dny v týdnu</p></div>`;
+      const pc = (x) => Math.round((x / tot) * 100);
+      return `<tr><td>${esc(D.label)}${k === 'half' ? ' <span class="muted small">(„půlka“)</span>' : ''}<div class="racebar" aria-hidden="true"><div class="sw" style="width:${pc(sw)}%"></div><div class="bk" style="width:${pc(bk)}%"></div><div class="rn" style="width:${pc(rn)}%"></div></div><span class="small muted">${pc(sw)} / ${pc(bk)} / ${pc(rn)} %</span></td>
+        <td>${F.meters(D.swimM)} · ${D.bikeKm} km · ${F.num(D.runKm, 1)} km</td><td>${D.ideal}+ týdnů<br><span class="small muted">aspoň ${D.minDays} dny týdně</span></td><td class="r" data-l="vrchol týdně">${F.num(D.peak[0], 1)}–${F.num(D.peak[2], 1)} h</td></tr>`;
     }).join('');
-    $('#dist-cards').innerHTML = cards;
+    // photos: a wide band under the hero, then swim / bike / run side by side
+    $('#ph-band').innerHTML = photoFig('hero', 'band-in');
+    const trio = [['swim', 'Plavání'], ['bike', 'Kolo'], ['run', 'Běh']].filter(([k]) => photoEl(k));
+    if (trio.length === 3) {
+      $('#ph-trio .trio').innerHTML = trio.map(([k, l], i) => `<figure class="tri-f">${photoEl(k).innerHTML.replace('class="photo drift"', 'class="photo"')}<figcaption><b>0${i + 1}</b>${l}</figcaption></figure>`).join('');
+      $('#ph-trio').hidden = false;
+    }
+    $('#dist-cards').innerHTML = `<table class="dist-table"><thead><tr><th class="cap">Trať</th><th class="cap">Plavání · kolo · běh</th><th class="cap">Příprava</th><th class="cap" style="text-align:right">Vrchol týdně</th></tr></thead><tbody>${rows}</tbody></table>`;
     // live example from the generator
     try {
       const ex = G.build({ dist: 'olympic', startDate: '2027-01-04', raceDate: '2027-06-13', triExp: '1', swimSkill: '400-1500', swimKm: 3, bikeH: 3, runKm: 20, longRideH: 1.5, longRunKm: 10, longSwimM: 1200, css: { t400: '7:40', t200: '3:40' }, ftp: 210, runPerf: { distM: 10000, timeS: '50:00', monthsAgo: 0 }, days: [1, 2, 3, 4, 5, 6], longBikeDay: 5, longRunDay: 6, hoursMax: 9, weightKg: 75, strength: true }, []);
@@ -105,7 +140,7 @@
       $('#pv-chip').textContent = 'Olympijský triatlon';
       $('#pv-week').innerHTML = [0, 1, 2, 3, 4, 5, 6].map((d) => {
         const ss = w.sessions.filter((s) => s.dow === d);
-        return `<div class="day" style="grid-template-columns:34px minmax(0,1fr) auto;padding:8px 2px"><span class="d">${DOWS[d]}</span><span>${ss.length ? ss.map((s) => `<span class="row" style="gap:6px;flex-wrap:nowrap"><span class="dot ${SP[s.sport].d}"></span><strong style="font-size:.93rem">${esc(s.title)}</strong></span>`).join('') : '<span class="muted small">Volno</span>'}</span><span class="small muted num">${ss.map((s) => (s.sport === 'swim' ? F.meters(s.m) : F.dur(s.durMin))).join('<br>')}</span></div>`;
+        return `<div class="pv-day${ss.length ? '' : ' rest'}"><b>${DOWS[d]}</b><span>${ss.length ? ss.map((s) => `<span class="pv-s">${spIco(s.sport)}${esc(s.title)}</span>`).join('') : '<span class="pv-s">Volno</span>'}</span><span class="pv-r">${ss.map((s) => (s.sport === 'swim' ? F.meters(s.m) : F.dur(s.durMin))).join('<br>')}</span></div>`;
       }).join('');
       $('#pv-note').textContent = 'Skutečný výstup algoritmu pro triatlonistu s 1 sezónou a asi 6 h tréninku týdně.';
     } catch (e) { $('#pv-week').textContent = ''; }
@@ -249,9 +284,10 @@
   function wizGo(n) {
     wizStep = Math.max(1, Math.min(5, n));
     $$('#wiz .step').forEach((s) => (s.hidden = +s.dataset.step !== wizStep));
-    $$('#wiz .progress i').forEach((i, k) => i.classList.toggle('on', k < wizStep));
+    $$('#wiz .progress i').forEach((i, k) => { i.classList.toggle('on', k < wizStep); i.classList.toggle('cur', k === wizStep - 1); });
     $('#w-back').hidden = wizStep === 1;
     $('#w-next').textContent = wizStep === 5 ? (S ? 'Přepočítat plán' : 'Vytvořit plán') : 'Pokračovat';
+    $('#w-next').className = 'btn ' + (wizStep === 5 ? 'btn-signal' : 'btn-primary');
     window.scrollTo(0, 0);
   }
   const num = (id) => { const v = W(id).value.trim().replace(',', '.'); return v === '' ? null : +v; };
@@ -370,8 +406,8 @@
   function renderApp(h) {
     const body = $('#app-body');
     if (h === 'jidlo') { renderFood(body); return; }
-    if (h === 'fit') { window.FitUI.render(body); return; }
-    if (!PLAN || PLAN.error) { body.innerHTML = `<div class="card"><h2>Plán se nepodařilo spočítat</h2><p>${esc(PLAN && PLAN.error)}</p><a class="btn btn-primary" href="#dotaznik">Upravit odpovědi</a></div>`; return; }
+    if (h === 'fit') { body.innerHTML = tabHead('fit', 'Fitting', 'Natoč se na kole z boku a zepředu. Úhly se změří jen v tomto prohlížeči.') + '<div id="fit-root"></div>'; window.FitUI.render($('#fit-root')); return; }
+    if (!PLAN || PLAN.error) { body.innerHTML = `<div class="card" style="margin-top:18px"><h2>Plán se nepodařilo spočítat</h2><p>${esc(PLAN && PLAN.error)}</p><a class="btn btn-primary" href="#dotaznik">Upravit odpovědi</a></div>`; return; }
     if (PLAN.summary.blocked && h !== 'upravy') { renderBlocked(body); return; }
     ({ plan: renderWeek, prehled: renderOverview, zony: renderZones, zavod: renderRace, upravy: renderAdjust })[h](body);
   }
@@ -379,7 +415,7 @@
   function renderBlocked(body) {
     const crit = PLAN.warnings.filter((w) => w.level === 'critical'), sg = PLAN.suggest || {};
     const D = G.DIST[S.profile.dist];
-    body.innerHTML = `<div class="card stack"><h1 style="font-size:1.8rem">Tenhle plán by nebyl bezpečný</h1>
+    body.innerHTML = `<div class="stack" style="padding-top:18px"><h1>Tenhle plán by nebyl bezpečný</h1>
       <p class="lead">${S.profile.mode === 'open' ? 'S těmihle odpověďmi plán bezpečně sestavit nejde.' : `Na ${esc(D.label.toLowerCase())} ${dLong(S.profile.raceDate)} se podle tvých odpovědí bezpečně připravit nestihneš. Radši ti to řekneme teď než v půlce závodu.`}</p>
       ${crit.map((w) => `<div class="callout callout-critical"><p><strong>${esc(w.title)}</strong></p><p>${esc(w.text)}</p></div>`).join('')}
       <h3>Co doporučujeme</h3>
@@ -408,7 +444,8 @@
     const dismissed = S.dismissed || [];
     const show = ws.filter((w) => !dismissed.includes(w.code));
     if (!show.length) return '';
-    return `<div class="stack" style="margin-bottom:16px">${show.map((w) => `<div class="callout callout-${w.level === 'warn' ? 'warn' : 'info'}"><p style="margin:0 0 4px"><strong>${esc(w.title)}</strong></p><p class="small">${esc(w.text)}</p><div class="dismiss"><button class="linkbtn small" data-dismiss="${esc(w.code)}">Skrýt</button></div></div>`).join('')}</div>`;
+    // only the headline shows; the explanation opens on tap (less text on the screen)
+    return `<div class="notes">${show.map((w) => `<details class="callout note callout-${w.level === 'warn' ? 'warn' : 'info'}"><summary>${esc(w.title)}</summary><p class="small">${esc(w.text)}</p><button class="linkbtn small" data-dismiss="${esc(w.code)}">Skrýt</button></details>`).join('')}</div>`;
   }
   function bindCommon(body) {
     $$('[data-dismiss]', body).forEach((b) => b.addEventListener('click', () => { S.dismissed = [...(S.dismissed || []), b.dataset.dismiss]; save(); route(); }));
@@ -418,45 +455,56 @@
 
   function renderWeek(body) {
     if (curWeek == null || curWeek >= PLAN.weeks.length) curWeek = weekIndexForToday();
-    const w = PLAN.weeks[curWeek], t = todayStr(), s = PLAN.summary;
+    const w = PLAN.weeks[curWeek], t = todayStr();
     const open = PLAN.summary.open;
     const daysTo = diffD(t, PLAN.summary.raceDate);
-    const all = PLAN.weeks.flatMap((x) => x.sessions.filter((y) => y.sport !== 'race' && y.status === 'planned' && y.date <= t));
-    const done = all.filter((y) => status(y) && status(y).s === 'done').length;
+    const mine = w.sessions.concat(w.extras).filter((y) => y.sport !== 'race' && y.status === 'planned');
+    const done = mine.filter((y) => status(y) && status(y).s === 'done').length;
     const todays = PLAN.weeks.flatMap((x) => x.sessions.concat(x.extras)).filter((y) => y.date === t);
     const by = w.bySport, tot = by.swim + by.bike + by.run || 1;
-    const badges = [w.focus ? `<span class="badge b-muted">víc ${FOCUS_L[w.focus]}</span>` : '', w.isDeload ? '<span class="badge b-deload">odlehčovací týden</span>' : '', w.isTaper ? '<span class="badge b-taper">ladění formy</span>' : '', w.isRace ? '<span class="badge b-race">závodní týden</span>' : '', w.isReturn ? '<span class="badge b-muted">návrat po pauze</span>' : '', w.doubleDays.length ? `<span class="badge b-dbl">${w.doubleDays.length}× dvoufázový den</span>` : ''].join(' ');
-    body.innerHTML = `${warningsBox()}
-      <div class="kpis" style="margin-bottom:16px">
-        <div class="kpi"><b>${daysTo >= 0 ? daysTo : '–'}</b><span>${open ? (daysTo === 0 ? 'blok končí dnes' : 'dní do konce bloku') : daysTo === 0 ? 'závod je dnes' : 'dní do závodu'}</span></div>
-        <div class="kpi"><b>${curWeek + 1}/${PLAN.weeks.length}</b><span>týden plánu</span></div>
-        <div class="kpi"><b>${F.num(w.load, 1)} h</b><span>v tomto týdnu</span></div>
-        <div class="kpi"><b>${all.length ? Math.round((done / all.length) * 100) + ' %' : '–'}</b><span>splněných tréninků zatím</span></div>
-      </div>
-      ${curWeek === weekIndexForToday() && t >= PLAN.summary.startDate ? `<div class="card" style="margin-bottom:16px"><h2 style="font-size:1.25rem">Dnes · ${DOWL[dowOf(t)]} ${dShort(t)}</h2>${todays.length ? todays.map(sessBtn).join('') : '<p class="muted" style="margin:0">Volno. Odpočinek je součást tréninku – spánek, jídlo, procházka.</p>'}${stretchBtn(t)}</div>` : ''}
-      <div class="card">
-        <div class="weekhead">
-          <div><h2 style="margin:0;font-size:1.3rem">Týden ${curWeek + 1} · ${esc(w.phaseLabel)}</h2><span class="muted small">${dShort(w.monday)} – ${dShort(addD(w.monday, 6))}</span> ${badges}</div>
-          <div class="weeknav no-print"><button class="btn btn-ghost btn-sm" id="wprev" ${curWeek === 0 ? 'disabled' : ''} aria-label="Předchozí týden">‹</button><button class="btn btn-ghost btn-sm" id="wnow">Dnes</button><button class="btn btn-ghost btn-sm" id="wnext" ${curWeek === PLAN.weeks.length - 1 ? 'disabled' : ''} aria-label="Další týden">›</button></div>
+    const badges = [w.focus ? `<span class="badge">víc ${FOCUS_L[w.focus]}</span>` : '', w.isDeload ? '<span class="badge b-deload">odlehčovací týden</span>' : '', w.isTaper ? '<span class="badge b-taper">ladění formy</span>' : '', w.isRace ? '<span class="badge b-race">závodní týden</span>' : '', w.isReturn ? '<span class="badge">návrat po pauze</span>' : '', w.doubleDays.length ? `<span class="badge b-dbl">${w.doubleDays.length}× dvoufázový den</span>` : ''].join('');
+    const isNow = curWeek === weekIndexForToday() && t >= PLAN.summary.startDate;
+    const clashes = weekClashes(w);
+    const canPlan = addD(w.monday, 6) >= t && !w.isRace && mine.some((x) => x.date >= t);
+    const moved = mine.some((x) => x.movedFrom) || mine.some((x) => (status(x) || {}).auto);
+    body.innerHTML = `<section class="wk">
+        <div class="wk-top">
+          <div class="grow"><h1 class="disp wk-title">Týden ${pad2(curWeek + 1)}<span class="of">/${pad2(PLAN.weeks.length)}</span></h1>
+            <div class="wk-meta"><span class="cap" style="color:var(--ink)">${esc(w.phaseLabel)}</span><span class="cap">${dShort(w.monday)} – ${dShort(addD(w.monday, 6))}</span>${badges}</div></div>
+          <div class="weeknav no-print"><button class="ibtn" id="wprev" ${curWeek === 0 ? 'disabled' : ''} aria-label="Předchozí týden">${ico('prev')}</button><button class="btn btn-ghost btn-sm" id="wnow">Dnes</button><button class="ibtn" id="wnext" ${curWeek === PLAN.weeks.length - 1 ? 'disabled' : ''} aria-label="Další týden">${ico('next')}</button></div>
         </div>
-        <div class="mix" aria-hidden="true"><i class="sw" style="width:${(by.swim / tot) * 100}%"></i><i class="bk" style="width:${(by.bike / tot) * 100}%"></i><i class="rn" style="width:${(by.run / tot) * 100}%"></i></div>
-        <div class="legend"><span><i class="dot sw"></i>Plavání ${F.dur(by.swim)}${w.swimM ? ' · ' + F.meters(w.swimM) : ''}</span><span><i class="dot bk"></i>Kolo ${F.dur(by.bike)}</span><span><i class="dot rn"></i>Běh ${F.dur(by.run)}${w.runKm ? ' · ~' + F.num(w.runKm, 0) + ' km' : ''}</span>${w.extras.length ? `<span><i class="dot st"></i>Posilování ${w.extras.length}× · ${F.dur(w.extras.reduce((a, x) => a + x.durMin, 0))}</span>` : ''}</div>
-        <div style="margin-top:8px">${[0, 1, 2, 3, 4, 5, 6].map((d) => {
-          const date = addD(w.monday, d);
-          const ss = w.sessions.filter((x) => x.dow === d && x.date === date), ex = w.extras.filter((x) => x.date === date);
-          const before = date < S.profile.startDate || date > PLAN.summary.raceDate;
-          return `<div class="day ${date === t ? 'today' : ''}"><div class="d"><b>${DOWS[d]}</b>${dShort(date)}</div><div>${ss.length || ex.length ? ss.concat(ex).map(sessBtn).join('') : `<div class="rest">${before ? '–' : 'Volno'}</div>`}${before ? '' : stretchBtn(date)}</div></div>`;
-        }).join('')}</div>
-      </div>
+        <div class="split" aria-hidden="true"><i class="sw" style="width:${(by.swim / tot) * 100}%"></i><i class="bk" style="width:${(by.bike / tot) * 100}%"></i><i class="rn" style="width:${(by.run / tot) * 100}%"></i></div>
+        <div class="legend"><span><i class="dot sw"></i>Plavání <b>${F.dur(by.swim)}</b>${w.swimM ? ' · ' + F.meters(w.swimM) : ''}</span><span><i class="dot bk"></i>Kolo <b>${F.dur(by.bike)}</b></span><span><i class="dot rn"></i>Běh <b>${F.dur(by.run)}</b>${w.runKm ? ' · ~' + F.num(w.runKm, 0) + ' km' : ''}</span>${w.extras.length ? `<span>${ico('strength', 'xs')}Posilování ${w.extras.length}× · ${F.dur(w.extras.reduce((a, x) => a + x.durMin, 0))}</span>` : ''}</div>
+        <div class="score"><div>
+          <div><b>${daysTo >= 0 ? daysTo : '–'}</b><span>${open ? (daysTo === 0 ? 'blok končí dnes' : 'dní do konce bloku') : daysTo === 0 ? 'závod je dnes' : 'dní do závodu'}</span></div>
+          <div><b>${F.num(w.load, 1)}<small>h</small></b><span>tento týden</span></div>
+          <div><b>${done}<small>/${mine.length}</small></b><span>hotovo</span></div>
+        </div></div>
+      </section>
+      ${isNow ? bibBox(t, todays) : ''}
+      ${warningsBox()}
+      ${clashes.length ? `<div class="notes">${clashes.map((c) => `<div class="callout callout-warn"><p class="small">${esc(c)}</p></div>`).join('')}</div>` : ''}
+      <div class="days">${[0, 1, 2, 3, 4, 5, 6].map((d) => {
+        const date = addD(w.monday, d);
+        const ss = w.sessions.filter((x) => x.dow === d && x.date === date), ex = w.extras.filter((x) => x.date === date);
+        const before = date < S.profile.startDate || date > PLAN.summary.raceDate;
+        return `<div class="day${date === t ? ' today' : ''}${date < t ? ' past' : ''}"><div class="d"><b>${DOWS[d]}</b>${dShort(date)}${date === t ? '<em>Dnes</em>' : ''}</div><div>${ss.length || ex.length ? ss.concat(ex).map(sessBtn).join('') : `<div class="rest">${ico('rest')}${before ? '' : 'Volno'}</div>`}${before ? '' : stretchBtn(date)}</div></div>`;
+      }).join('')}</div>
+      ${canPlan || moved ? `<div class="wk-actions no-print">${canPlan ? `<button class="btn btn-ghost btn-sm" data-replan>${ico('cal')}Přeplánovat týden</button>` : ''}${moved ? `<button class="btn btn-ghost btn-sm" data-unplan>${ico('undo')}Původní rozvrh</button>` : ''}</div>` : ''}
       ${nextBlockBox(w, t)}
       ${focusBox(w, t)}
       ${feelBox(w, t)}
-      ${w.doubleDays.length ? `<div class="callout callout-info" style="margin-top:16px"><p><strong>Pravidla pro dvoufázové dny</strong></p><p class="small">Mezi fázemi aspoň 6 hodin. Klíčový trénink vždy jako první fáze, druhá fáze jen lehce a krátce. Do 30–60 minut po první fázi sacharidy a 20–30 g bílkovin. Když se ráno cítíš unavený(á), druhou fázi vynech – nic se nestane. Den po dvoufázovém dni žádná intenzita na kole ani v běhu. Před dlouhým tréninkem je druhou fází nejvýš lehké plavání.${w.plannedH >= 20 ? ' Při 20+ hodinách týdně můžou jít dvoufázové dny po sobě, lehký den dostane krátké roztočení na kole a po dlouhém běhu může být lehké plavání. Když jsi ráno unavený(á), druhou fázi bez výčitek vynech.' : w.plannedH >= 15 ? ' Při 15+ hodinách týdně můžou jít dva dvoufázové dny po sobě, tři nikdy.' : ''}</p></div>` : ''}
-      ${w.isDeload ? '<div class="callout callout-info" style="margin-top:16px"><p class="small"><strong>Odlehčovací týden.</strong> Méně objemu, aby tělo stihlo vstřebat předchozí týdny. Netrénuj „navíc“ – forma roste právě teď.</p></div>' : ''}`;
+      ${w.doubleDays.length ? `<details class="callout callout-info" style="margin-top:22px"><summary><strong>Pravidla pro dvoufázové dny</strong></summary><ul class="small" style="margin:8px 0 0">
+        <li>Mezi fázemi aspoň 6 hodin, klíčový trénink vždy jako první.</li><li>Druhá fáze jen lehce a krátce. Když jsi ráno unavený(á), vynech ji – nic se nestane.</li>
+        <li>Do 30–60 minut po první fázi sacharidy a 20–30 g bílkovin.</li><li>Den po dvoufázovém dni žádná intenzita na kole ani v běhu.</li><li>Před dlouhým tréninkem je druhou fází nejvýš lehké plavání.</li>
+        ${w.plannedH >= 20 ? '<li>Při 20+ hodinách týdně můžou jít dvoufázové dny po sobě. Lehký den dostane krátké roztočení na kole, po dlouhém běhu může být lehké plavání.</li>' : w.plannedH >= 15 ? '<li>Při 15+ hodinách týdně můžou jít dva dvoufázové dny po sobě, tři nikdy.</li>' : ''}</ul></details>` : ''}
+      ${w.isDeload ? '<div class="callout callout-info" style="margin-top:22px"><p class="small"><strong>Odlehčovací týden.</strong> Méně objemu, aby tělo vstřebalo předchozí týdny. Netrénuj „navíc“ – forma roste právě teď.</p></div>' : ''}`;
     bindCommon(body);
     $('#wprev').addEventListener('click', () => { curWeek--; renderWeek(body); });
     $('#wnext').addEventListener('click', () => { curWeek++; renderWeek(body); });
     $('#wnow').addEventListener('click', () => { curWeek = weekIndexForToday(); renderWeek(body); });
+    $$('[data-replan]', body).forEach((b) => b.addEventListener('click', () => openReplan(w)));
+    $$('[data-unplan]', body).forEach((b) => b.addEventListener('click', () => { resetWeek(w); save(); rebuild(); renderWeek(body); toast('Týden je zase podle plánu'); }));
     $$('[data-nextblock]', body).forEach((b) => b.addEventListener('click', startNextBlock));
     $$('[data-focus]', body).forEach((b) => b.addEventListener('click', () => {
       const sp = b.dataset.focus;
@@ -474,21 +522,30 @@
     }));
   }
 
+  // today's sessions as a race bib (only in the current week)
+  function bibBox(t, todays) {
+    const key = todays.some((x) => x.hard && x.sport !== 'race' && x.status === 'planned');
+    const rows = todays.map((s) => `<button type="button" class="bib-s${(status(s) || {}).s === 'done' ? ' done' : ''}" data-sess="${esc(s.id)}"><span class="bib-t">${spIco(s.sport)}<span>${esc(s.title)}</span></span><span class="bib-d">${esc(mainText(s))}${(status(s) || {}).s === 'done' ? ` <span class="badge b-ok">${ico('check', 'xs')}hotovo</span>` : ''}</span><span class="bib-n">${durHtml(s)}</span></button>`).join('');
+    return `<section class="bib" aria-label="Dnes"><div class="bib-h"><span class="cap tag">Dnes · ${DOWL[dowOf(t)]} ${dShort(t)}</span>${key ? '<span class="cap">Klíčový trénink</span>' : ''}</div>
+      ${rows || '<p class="rest-t">Volno</p><p class="small" style="margin:0;color:var(--ink-2)">Odpočinek je součást tréninku – spánek, jídlo, procházka.</p>'}${stretchBtn(t)}<i class="pins" aria-hidden="true"></i></section>`;
+  }
+
   // open mode: continue with the next block (from the last week of a block on)
   function nextBlockBox(w, t) {
     if (!PLAN.summary.open || !PLAN.next) return '';
     const last = PLAN.weeks[PLAN.weeks.length - 1];
     if (w.index !== last.index || t < last.monday) return '';
     const n = PLAN.next;
-    return `<div class="card no-print" style="margin-top:16px;border-color:var(--accent)"><h2 style="font-size:1.15rem;margin:0 0 4px">Blok ${PLAN.summary.blockNo} končí – navaž dalším</h2>
-      <p class="small muted" style="margin:0 0 10px">Než navážeš, zadej výsledky testů z tohoto týdne (v detailu testu nebo v záložce Zóny). Další blok začne kolem ${F.num(n.currentH, 1)} h týdně a vezme v potaz, jak se ti trénovalo.</p>
-      <button class="btn btn-primary" data-nextblock>Vytvořit další blok</button></div>`;
+    return `<section class="sect no-print"><h2>Blok ${PLAN.summary.blockNo} končí – navaž dalším</h2>
+      <p class="small muted">Nejdřív zadej výsledky testů z tohoto týdne. Další blok začne kolem ${F.num(n.currentH, 1)} h týdně a vezme v potaz, jak se ti trénovalo.</p>
+      <button class="btn btn-signal" data-nextblock>Vytvořit další blok</button></section>`;
   }
   function startNextBlock() {
     if (!PLAN || !PLAN.next) return;
     const n = PLAN.next, mon = mondayOf(todayStr());
     S.profile = { ...S.profile, currentH: n.currentH, longRunKm: n.longRunKm, longRideH: n.longRideH, longSwimM: n.longSwimM, blockNo: n.blockNo, startDate: n.startDate > mon ? n.startDate : mon };
     S.events = []; // feedback of the old block is already in its numbers; checked sessions stay (they are keyed by date)
+    S.moves = {};
     save(); rebuild(); curWeek = null; location.hash = '#plan'; route(); toast(`Blok ${n.blockNo} je připravený`);
   }
 
@@ -499,9 +556,9 @@
     const cur = (S.events || []).find((e) => e.type === 'focus' && +e.week === w.index);
     const v = cur ? cur.sport : '';
     const b = (sp, l) => `<button class="btn btn-sm ${v === sp ? 'btn-primary' : 'btn-ghost'}" data-focus="${sp}" aria-pressed="${v === sp ? 'true' : 'false'}">${l}</button>`;
-    return `<div class="card no-print" style="margin-top:16px"><h2 style="font-size:1.15rem;margin:0 0 4px">Zaměření týdne</h2>
-      <p class="small muted" style="margin:0 0 10px">Chceš tenhle týden víc jedné disciplíny? Celkový čas zůstane stejný, vybraný sport dostane víc času (u plavání a kola případně i trénink navíc), ostatní trochu uberou. Běh přidáváme jen mírně, protože právě u něj hrozí zranění. Dlouhé tréninky se nemění.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${b('', 'Vyrovnaně')}${b('swim', 'Víc plavání')}${b('bike', 'Víc kola')}${b('run', 'Víc běhu')}</div>${w.focusNoRoom ? '<p class="small" style="margin:10px 0 0"><strong>Tenhle týden už se víc nevejde</strong> – tréninky tohoto sportu jsou na rozumném maximu. Zkus jiný týden nebo jiný sport.</p>' : ''}</div>`;
+    return `<section class="sect no-print"><h2>Zaměření týdne</h2>
+      <p class="small muted">Víc jedné disciplíny při stejném celkovém čase. Dlouhé tréninky zůstanou.</p>
+      <div class="choice">${b('', 'Vyrovnaně')}${b('swim', 'Víc plavání')}${b('bike', 'Víc kola')}${b('run', 'Víc běhu')}</div>${w.focusNoRoom ? '<p class="small" style="margin:10px 0 0"><strong>Tenhle týden už se víc nevejde.</strong> Zkus jiný týden nebo jiný sport.</p>' : ''}</section>`;
   }
 
   // weekly feedback: shown once the week has started; changes only the weeks after it
@@ -510,12 +567,158 @@
     const cur = (S.events || []).find((e) => e.type === 'feel' && +e.week === w.index);
     const on = (v) => cur && +cur.v === v;
     const b = (v, l) => `<button class="btn btn-sm ${on(v) ? 'btn-primary' : 'btn-ghost'}" data-feel="${v}" aria-pressed="${on(v) ? 'true' : 'false'}">${l}</button>`;
-    return `<div class="card no-print" style="margin-top:16px"><h2 style="font-size:1.15rem;margin:0 0 4px">Jak se ti tento týden trénovalo?</h2>
-      <p class="small muted" style="margin:0 0 10px">„S rezervou“ posune strop plánu o 5 % výš (celkem nejvýš o 20 %), přidávat ale budeme dál postupně, nejvýš asi o 10 % za týden. „Je toho moc“ další týden ubere asi 10 % a strop sníží. Mění se jen týdny, které teprve přijdou.</p>
-      ${(() => { const g = weekSignals(w); if (!g.n) return ''; const m = g.warn >= 2 ? 'Podle tvých zápisů toho bylo tento týden hodně (několik tréninků těžších, než měly být). Zvaž „Je toho moc“.' : g.strong >= 2 && !g.warn ? 'Podle tvých zápisů jsi klíčové tréninky zvládal(a) s rezervou. Můžeš zvolit „S rezervou“.' : `Zapsáno ${g.n} ${g.n === 1 ? 'trénink' : g.n < 5 ? 'tréninky' : 'tréninků'}, nic neobvyklého.`; return `<p class="small" style="margin:0 0 10px"><strong>Ze zápisů:</strong> ${esc(m)}</p>`; })()}
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${b(1, 'S rezervou')}${b(0, 'Akorát')}${b(-1, 'Je toho moc')}</div></div>`;
+    return `<section class="sect no-print"><h2>Jak se ti trénovalo?</h2>
+      <p class="small muted">Ovlivní jen další týdny. S rezervou: strop +5 % (nejvýš +20 %). Je toho moc: další týden −10 %.</p>
+      ${(() => { const g = weekSignals(w); if (!g.n) return ''; const m = g.warn >= 2 ? 'Podle tvých zápisů toho bylo tento týden hodně (několik tréninků těžších, než měly být). Zvaž „Je toho moc“.' : g.strong >= 2 && !g.warn ? 'Podle tvých zápisů jsi klíčové tréninky zvládal(a) s rezervou. Můžeš zvolit „S rezervou“.' : `Zapsáno ${g.n} ${g.n === 1 ? 'trénink' : g.n < 5 ? 'tréninky' : 'tréninků'}, nic neobvyklého.`; return `<p class="small"><strong>Ze zápisů:</strong> ${esc(m)}</p>`; })()}
+      <div class="choice">${b(1, 'S rezervou')}${b(0, 'Akorát')}${b(-1, 'Je toho moc')}</div></section>`;
   }
 
+  // ---------- moving sessions: an overlay on the generated plan (the generator is not touched) ----------
+  // S.moves = { sessionId: 'YYYY-MM-DD' }. Ids stay the same, so ticks, logs and notes move with the session.
+  // A session moves only within its own week; sessions that do not fit a replanned week are marked as skipped (auto).
+  function applyMoves() {
+    if (!PLAN || PLAN.error || !PLAN.weeks || !S) return;
+    const mv = S.moves || {}, ids = new Set();
+    for (const w of PLAN.weeks) {
+      const end = addD(w.monday, 6), lo = S.profile.startDate, hi = PLAN.summary.raceDate;
+      for (const s of w.sessions.concat(w.extras)) {
+        ids.add(s.id);
+        const to = mv[s.id];
+        if (!to || to === s.date || to < w.monday || to > end || to < lo || to > hi || s.sport === 'race' || s.status !== 'planned') continue;
+        s.movedFrom = s.date; s.date = to; s.dow = dowOf(to);
+      }
+      const ord = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.phase2 === 'pm') - (b.phase2 === 'pm'));
+      w.sessions.sort(ord); w.extras.sort(ord);
+      // a split day that lost one of its halves is an ordinary day again
+      for (const s of w.sessions) if (s.phase2 && !w.sessions.some((x) => x !== s && x.date === s.date && x.sport !== 'strength')) s.phase2 = null;
+      w.doubleDays = w.doubleDays.filter((d) => w.sessions.filter((x) => x.date === d).length > 1);
+    }
+    for (const id of Object.keys(mv)) if (!ids.has(id)) delete mv[id];
+  }
+  const endurance = (x) => x.sport !== 'strength' && x.sport !== 'race';
+  const big = (x) => !!(x.hard || x.long || x.sport === 'race');
+  // dates a session of week w may go to
+  function moveRange(w) {
+    const lo = [w.monday, S.profile.startDate].sort()[1], hi = [addD(w.monday, 6), PLAN.summary.raceDate].sort()[0];
+    return [0, 1, 2, 3, 4, 5, 6].map((d) => addD(w.monday, d)).filter((d) => d >= lo && d <= hi);
+  }
+  // what the athlete should hear about the week after moves (only clashes a move made)
+  function weekClashes(w) {
+    const out = [], live = (x) => x.status === 'planned' && (status(x) || {}).s !== 'skip';
+    const on = (date) => w.sessions.filter((x) => x.date === date && live(x) && endurance(x));
+    for (let d = 0; d < 7; d++) {
+      const date = addD(w.monday, d), xs = on(date), ys = d < 6 ? on(addD(date, 1)) : [];
+      if (xs.length > 1 && xs.some((x) => x.movedFrom)) out.push(xs.filter(big).length > 1 ? `${DOWL[d][0].toUpperCase() + DOWL[d].slice(1)}: dva náročné tréninky v jeden den. Jeden z nich radši přesuň.` : `${DOWL[d][0].toUpperCase() + DOWL[d].slice(1)}: dva tréninky v jeden den. Dej mezi ně aspoň 6 hodin a náročnější jako první.`);
+      if (xs.some((x) => x.hard) && ys.some((x) => x.hard) && xs.concat(ys).some((x) => x.hard && x.movedFrom)) out.push(`${DOWS[d]} a ${DOWS[d + 1].toLowerCase()}: dva klíčové tréninky po sobě. Radši mezi ně dej lehčí den.`);
+    }
+    return out;
+  }
+  // the best other day for one session: free days first, no hard neighbours for a key session, near the original day
+  function bestDay(s, w) {
+    const t = todayStr(), orig = s.movedFrom || s.date;
+    const live = (x) => x !== s && x.status === 'planned' && (status(x) || {}).s !== 'skip';
+    const at = (date) => w.sessions.concat(w.extras).filter((x) => live(x) && x.date === date);
+    let best = null, bs = Infinity;
+    for (const date of moveRange(w)) {
+      if (date === s.date || date < t) continue;
+      const here = at(date), end = here.filter(endurance);
+      let sc = Math.abs(diffD(orig, date)) * 0.8;
+      if (s.sport === 'strength') { if (here.some((x) => x.sport === 'strength')) continue; sc += end.filter(big).length * 3; }
+      else {
+        if (end.length >= 2 || (big(s) && end.some(big))) continue;
+        sc += end.length * 10 + (end.some((x) => x.sport === s.sport) ? 4 : 0);
+        if (s.hard && [-1, 1].some((k) => at(addD(date, k)).some((x) => x.hard))) sc += 7;
+      }
+      if (!(S.profile.days || []).includes(dowOf(date))) sc += 3;
+      if (sc < bs) { bs = sc; best = date; }
+    }
+    return best;
+  }
+  function setMove(s, to) {
+    S.moves = S.moves || {};
+    const orig = s.movedFrom || s.date;
+    if (!to || to === orig) delete S.moves[s.id]; else S.moves[s.id] = to;
+  }
+  function resetWeek(w) {
+    for (const s of w.sessions.concat(w.extras)) {
+      if (S.moves) delete S.moves[s.id];
+      if (S.status && S.status[s.id] && S.status[s.id].auto) delete S.status[s.id];
+    }
+  }
+  // spread the not-yet-done sessions of a week over the days the athlete has: key and long sessions first,
+  // never three endurance sessions or two big ones on a day, no key sessions on neighbouring days if avoidable
+  function replanWeek(w, avail) {
+    const t = todayStr(), all = w.sessions.concat(w.extras);
+    const movable = (x) => x.status === 'planned' && x.sport !== 'race' && !((status(x) || {}).s && !(status(x) || {}).auto) && (x.movedFrom || x.date) >= t && x.date >= t;
+    const fixed = all.filter((x) => !movable(x) && x.status === 'planned' && (status(x) || {}).s !== 'skip');
+    const mov = all.filter(movable);
+    const days = moveRange(w).filter((d) => d >= t && avail.includes(dowOf(d)));
+    const pri = (x) => (x.sport === 'strength' ? 3 : x.long ? 0 : x.hard || x.test || x.sport === 'brick' ? 1 : 2);
+    mov.sort((a, b) => pri(a) - pri(b) || ((a.movedFrom || a.date) < (b.movedFrom || b.date) ? -1 : 1));
+    const place = {}, at = (date) => fixed.filter((x) => x.date === date).concat(mov.filter((x) => place[x.id] === date));
+    const dropped = [];
+    for (const x of mov) {
+      let best = null, bs = Infinity;
+      for (const date of days) {
+        const here = at(date), end = here.filter(endurance);
+        let sc = Math.abs(diffD(x.movedFrom || x.date, date)) * 0.8;
+        if (x.sport === 'strength') { if (here.some((y) => y.sport === 'strength')) continue; sc += end.filter(big).length * 3 + end.length; }
+        else {
+          if (end.length >= 2 || (big(x) && end.some(big))) continue;
+          sc += end.length * 10 + (end.some((y) => y.sport === x.sport) ? 4 : 0);
+          if (x.hard && [-1, 1].some((k) => at(addD(date, k)).some((y) => y.hard))) sc += 7;
+        }
+        if (sc < bs) { bs = sc; best = date; }
+      }
+      if (best) place[x.id] = best; else dropped.push(x);
+    }
+    return { place, dropped, days, mov, fixed };
+  }
+  function applyReplan(w, R) {
+    S.status = S.status || {};
+    for (const x of R.mov) {
+      if (S.status[x.id] && S.status[x.id].auto) delete S.status[x.id];
+      setMove(x, R.place[x.id] || null); // a session that does not fit stays on its own day, marked as skipped
+    }
+    for (const x of R.dropped) S.status[x.id] = { s: 'skip', auto: 1, at: new Date().toISOString() };
+  }
+  // dialog: which days can you train this week? + swap two days
+  function openReplan(w) {
+    const t = todayStr(), range = moveRange(w).filter((d) => d >= t);
+    const has = (d) => w.sessions.concat(w.extras).some((x) => x.date === d && x.status === 'planned');
+    let avail = range.filter((d) => has(d) || (S.profile.days || []).includes(dowOf(d))).map(dowOf);
+    const draw = () => {
+      const R = replanWeek(w, avail);
+      const byDay = (date) => R.fixed.filter((x) => x.date === date).map((x) => [x, false]).concat(R.mov.filter((x) => R.place[x.id] === date).map((x) => [x, x.date !== date]));
+      const list = [0, 1, 2, 3, 4, 5, 6].map((d) => addD(w.monday, d)).map((date) => {
+        const xs = byDay(date);
+        return `<div class="mv-r${xs.length ? '' : ' off'}"><b>${DOWS[dowOf(date)]}</b><div>${xs.length ? xs.map(([x, nw]) => `<div class="mv-x${nw ? ' new' : ''}">${spIco(x.sport)}${esc(x.title)}</div>`).join('') : (avail.includes(dowOf(date)) && date >= t ? 'volno' : '–')}</div></div>`;
+      }).join('');
+      $('#rp-plan').innerHTML = list + (R.dropped.length ? `<div class="callout callout-warn mv-drop"><p class="small"><strong>Nevejde se:</strong> ${R.dropped.map((x) => esc(x.title)).join(', ')}. Tyhle tréninky se označí jako vynechané.</p></div>` : '');
+      $$('#rp-days button').forEach((b) => b.setAttribute('aria-pressed', String(avail.includes(+b.dataset.d))));
+      return R;
+    };
+    const opt = range.map((d) => `<option value="${d}">${DOWL[dowOf(d)]} ${dShort(d)}</option>`).join('');
+    const root = dialog(`<div class="dlg-head"><div><p class="cap">Týden ${w.index + 1} · ${dShort(w.monday)} – ${dShort(addD(w.monday, 6))}</p><h2>Přeplánovat týden</h2></div><button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div>
+      <p class="small muted" style="margin:0">Kdy tento týden můžeš? Klíčové a dlouhé tréninky dostanou přednost, dva náročné dny po sobě plán nedá.</p>
+      <div class="mv-days avail" id="rp-days">${[0, 1, 2, 3, 4, 5, 6].map((d) => { const date = addD(w.monday, d); return `<button type="button" data-d="${d}" aria-pressed="false" ${range.includes(date) ? '' : 'disabled'}><b>${DOWS[d]}</b><span>${dShort(date)}</span></button>`; }).join('')}</div>
+      <div class="mv-plan" id="rp-plan"></div>
+      <div class="row" style="margin-top:14px"><button class="btn btn-primary" id="rp-go">Použít</button><button class="btn btn-ghost" data-close>Zrušit</button></div>
+      ${range.length > 1 ? `<div class="dlg-sec"><p class="cap">${ico('swap', 'xs')}Prohodit dva dny</p><div class="field-row" style="margin-top:6px"><div class="field"><label for="sw-a">Den</label><select id="sw-a">${opt}</select></div><div class="field"><label for="sw-b">za den</label><select id="sw-b">${opt}</select></div></div><button class="btn btn-ghost btn-sm" id="sw-go">Prohodit</button></div>` : ''}`);
+    let R = draw();
+    $$('#rp-days button', root).forEach((b) => b.addEventListener('click', () => { const d = +b.dataset.d; avail = avail.includes(d) ? avail.filter((x) => x !== d) : [...avail, d]; R = draw(); }));
+    $('#rp-go', root).addEventListener('click', () => { applyReplan(w, R); save(); rebuild(); closeDlg(); curWeek = w.index; route(); toast(R.dropped.length ? `Přeplánováno, ${R.dropped.length}× vynecháno` : 'Týden přeplánován'); });
+    if ($('#sw-b', root)) $('#sw-b', root).selectedIndex = Math.min(1, range.length - 1);
+    if ($('#sw-go', root)) $('#sw-go', root).addEventListener('click', () => {
+      const a = $('#sw-a', root).value, b = $('#sw-b', root).value;
+      if (a === b) return toast('Vyber dva různé dny');
+      const mv = (x) => x.status === 'planned' && x.sport !== 'race' && !(status(x) || {}).s;
+      const xs = w.sessions.concat(w.extras).filter(mv);
+      const A = xs.filter((x) => x.date === a), B = xs.filter((x) => x.date === b);
+      A.forEach((x) => setMove(x, b)); B.forEach((x) => setMove(x, a));
+      save(); rebuild(); closeDlg(); curWeek = w.index; route(); toast(`Prohozeno: ${DOWL[dowOf(a)]} a ${DOWL[dowOf(b)]}`);
+    });
+  }
 
   // ---------- how the session went: log + plain-language reading (no automatic plan change, only hints) ----------
   const FEEL_L = { great: 'Výborně', good: 'Dobře', meh: 'Tak napůl', bad: 'Špatně' };
@@ -763,7 +966,7 @@
   function stretchBtn(date) {
     const done = (S.stretch || {})[date];
     const tr = daySports(date).length;
-    return `<button type="button" class="stretch-btn${done ? ' done' : ''}" data-stretch="${esc(date)}"><span class="dot st2"></span>${tr ? 'Protažení po tréninku' : 'Protažení'} · ${stMin(date)} min${done ? ' ✓' : ''}</button>`;
+    return `<button type="button" class="stretch-btn${done ? ' done' : ''}" data-stretch="${esc(date)}">${ico('stretch')}Protažení <b>${stMin(date)} min</b>${done ? ico('check') : ''}</button>`;
   }
   let stTimer = null;
   function stopStTimer() { if (stTimer) { clearInterval(stTimer.iv); stTimer = null; } }
@@ -771,18 +974,18 @@
     stopStTimer();
     const R = stretchRoutine(date), sore = new Set(S.sore || []), sports = daySports(date);
     const sl = { swim: 'plavání', bike: 'kolo', run: 'běh', brick: 'kolo + běh', strength: 'posilování', race: 'závod' };
-    const root = dialog(`<div class="dlg-head"><div><p class="muted small" style="margin:0">${DOWL[dowOf(date)]} ${dLong(date)}</p><h2 style="margin:2px 0 6px">Protažení · ${Math.round(R.sec / 60)} min</h2>
+    const root = dialog(`<div class="dlg-head"><div><p class="cap" style="margin:0">${DOWL[dowOf(date)]} ${dLong(date)}</p><h2>Protažení · ${Math.round(R.sec / 60)} min</h2>
         <p class="small muted" style="margin:0">${sports.length ? 'Sestavené podle dnešního tréninku: ' + esc(sports.map((x) => sl[x] || x).join(', ')) : 'Den volna: celé tělo, v klidu.'}${sore.size ? ' + co tě bolí nebo je ztuhlé.' : ''}</p></div>
-        <button class="btn btn-ghost btn-sm" data-close aria-label="Zavřít">✕</button></div>
+        <button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div>
       <div class="field" style="margin-top:12px"><span class="lbl">Co tě bolí nebo je ztuhlé? <span class="hint">(sestava se přizpůsobí)</span></span>
         <div class="chips">${SORE.map(([k, l]) => `<button type="button" class="chipbtn" data-sore="${k}" aria-pressed="${sore.has(k)}">${l}</button>`).join('')}</div></div>
       ${sore.size ? '<div class="callout callout-warn"><p class="small">Bolavé místo protahuj jen jemně, do mírného tahu, nikdy do bolesti. Ostrá bolest, brnění nebo bolest, která se zhoršuje, znamená cvik vynechat. Když bolest trvá déle, poraď se s fyzioterapeutem nebo lékařem.</p></div>' : ''}
       <div id="st-timer" class="st-timer" hidden></div>
-      <button class="btn btn-primary" id="st-start" style="margin:10px 0 4px">Spustit časovač</button>
+      <button class="btn btn-primary" id="st-start" style="margin:10px 0 4px">${ico('play')}Spustit časovač</button>
       <div class="exlist">${R.items.map((e, i) => `<details class="ex"${i === 0 ? ' open' : ''}><summary><span class="exn">${esc(e.name)}${e.soreHit ? ' <span class="badge b-muted">jemně</span>' : ''}</span><span class="num exd">${e.reps ? esc(e.reps) + ' · ' : ''}${e.sec} s${e.side ? ' na stranu' : ''}</span></summary>
           ${stFig(e.key)}<ul class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>`).join('')}</div>
       <p class="small muted">Protahuj do mírného tahu, dýchej klidně a nehoupej se.</p>
-      <div class="row" style="margin-top:10px"><button class="btn ${(S.stretch || {})[date] ? 'btn-primary' : 'btn-ghost'}" id="st-done">${(S.stretch || {})[date] ? 'Hotovo ✓' : 'Označit jako hotové'}</button></div>`, 'c-strength');
+      <div class="row" style="margin-top:10px"><button class="btn ${(S.stretch || {})[date] ? 'btn-primary' : 'btn-ghost'}" id="st-done">${(S.stretch || {})[date] ? ico('check') + 'Hotovo' : 'Označit jako hotové'}</button></div>`, 'c-strength');
     $$('[data-sore]', root).forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.sore, cur = new Set(S.sore || []);
       cur.has(k) ? cur.delete(k) : cur.add(k);
@@ -828,7 +1031,7 @@
       stopStTimer(); beep(660, 500);
       S.stretch = S.stretch || {}; S.stretch[date] = 1; save();
       box.innerHTML = '<h3 style="margin:0">Hotovo, dobrá práce.</h3><p class="small muted">Protažení je označené jako hotové.</p>';
-      const d = $('#st-done', root); if (d) { d.textContent = 'Hotovo ✓'; d.className = 'btn btn-primary'; }
+      const d = $('#st-done', root); if (d) { d.innerHTML = ico('check') + 'Hotovo'; d.className = 'btn btn-primary'; }
     };
     const advance = () => {
       T.i++;
@@ -896,6 +1099,18 @@
     $$('[data-fe]', root).forEach((i) => i.addEventListener('change', () => put(i.dataset.fe)));
   }
 
+  // "another day" block in the session dialog: the week's days with what is already on them
+  function moveBox(s, w, st) {
+    if (s.status !== 'planned' || s.sport === 'race' || !PLAN.summary || PLAN.summary.blocked) return '';
+    const range = moveRange(w);
+    if (range.length < 2) return '';
+    const rec = st.s ? null : bestDay(s, w), orig = s.movedFrom || s.date;
+    const on = (date) => w.sessions.concat(w.extras).filter((x) => x !== s && x.date === date && x.status === 'planned');
+    return `<div class="dlg-sec no-print"><p class="cap">${ico('swap', 'xs')}Jiný den</p>
+      <div class="mv-days">${[0, 1, 2, 3, 4, 5, 6].map((d) => { const date = addD(w.monday, d); return `<button type="button" data-mvto="${date}" aria-pressed="${date === s.date}" class="${date === rec ? 'rec' : ''}" ${range.includes(date) ? '' : 'disabled'} aria-label="${DOWL[d]} ${dShort(date)}${date === rec ? ', doporučeno' : ''}"><b>${DOWS[d]}</b><span>${dShort(date)}</span><i>${on(date).slice(0, 3).map((x) => spIco(x.sport)).join('')}</i></button>`; }).join('')}</div>
+      <p class="small muted mv-hint">${rec ? `Nejlíp se hodí ${DOWL[dowOf(rec)]} ${dShort(rec)} (oranžově).` : ''}${s.movedFrom ? ` Původně ${DOWL[dowOf(orig)]} ${dShort(orig)} · <button class="linkbtn" data-mvto="${orig}">Vrátit</button>` : ''}</p></div>`;
+  }
+
   function openSession(id) {
     const hit = findSess(id);
     if (!hit) return;
@@ -904,20 +1119,27 @@
     const testForm = s.test === 'swim' ? `<div class="field-row"><div class="field"><label for="tr1">Čas 400 m</label><input id="tr1" type="text" placeholder="mm:ss"></div><div class="field"><label for="tr2">Čas 200 m</label><input id="tr2" type="text" placeholder="mm:ss"></div></div>`
       : s.test === 'bike' ? `<div class="field-row"><div class="field"><label for="tr1">Průměrný výkon za 20 min (W)</label><input id="tr1" type="number" min="60" max="600"></div></div>`
       : s.test === 'run' ? `<div class="field-row"><div class="field"><label for="tr1">Vzdálenost za 30 min (m)</label><input id="tr1" type="number" min="3000" max="12000"></div><div class="field"><label for="tr2">Průměrný tep posledních 20 min <span class="hint">(volitelné)</span></label><input id="tr2" type="number" min="100" max="215"></div></div>` : '';
-    const root = dialog(`<div class="dlg-head"><div><p class="muted small" style="margin:0">${DOWL[s.dow]} ${dLong(s.date)}${s.phase2 ? ' · ' + (s.phase2 === 'am' ? '1. fáze (ráno)' : '2. fáze (odpoledne/večer, aspoň 6 h po první)') : ''}</p><h2 style="margin:2px 0 6px">${esc(s.title)}</h2>
-        <div class="row"><span class="chip"><span class="dot ${SP[s.sport].d}" style="background:var(--c)"></span>${esc(SP[s.sport].l)}</span><span class="chip num">${esc(sessDur(s))}</span>${s.hard && s.sport !== 'race' ? '<span class="badge b-hard">klíčový trénink</span>' : ''}</div></div>
-        <button class="btn btn-ghost btn-sm" data-close aria-label="Zavřít">✕</button></div>
+    const root = dialog(`<div class="dlg-head"><div><p class="cap" style="margin:0">${DOWL[s.dow]} ${dLong(s.date)}${s.phase2 ? ' · ' + (s.phase2 === 'am' ? '1. fáze (ráno)' : '2. fáze (odpoledne/večer, aspoň 6 h po první)') : ''}</p><h2>${esc(s.title)}</h2>
+        <div class="row"><span class="chip">${spIco(s.sport)}${esc(SP[s.sport].l)}</span><span class="chip num">${esc(sessDur(s))}</span>${s.hard && s.sport !== 'race' ? '<span class="badge b-hard">klíčový trénink</span>' : ''}</div></div>
+        <button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div>
       <p style="margin-top:12px">${esc(s.why || '')}</p>${s.strWhy ? `<div class="callout ${s.strLight ? 'callout-info' : 'callout-ok'}"><p class="small">${esc(s.strWhy)}</p></div>` : ''}
       ${s.exercises ? strBlock(s) : ''}<ol class="steps"${s.exercises ? ' hidden' : ''}>${(s.steps || []).map((x) => `<li class="${x.kind === 'main' || x.kind === 'drill' ? 'main' : x.kind}"><span class="k">${{ wu: 'Rozcvičení', main: 'Hlavní část', drill: 'Technika', cd: 'Vyklidnění', rec: 'Pauza', t: 'Přechod', note: 'Tip' }[x.kind] || ''}</span>${esc(x.text)}</li>`).join('')}</ol>
       ${s.fuel ? `<div class="callout callout-info"><p class="small"><strong>Jídlo a pití:</strong> ${esc(s.fuel)}</p></div>` : ''}
       ${s.sport === 'race' ? '<p style="margin-top:12px"><a href="#zavod" data-close>Celý závodní plán, rozložení sil a jídlo na trati →</a></p>' : ''}
-      ${s.test ? `<div class="card" style="box-shadow:none;margin-top:14px"><h3>Výsledek testu</h3>${testForm}<button class="btn btn-primary btn-sm" id="tsave">Uložit a přepočítat zóny</button><p class="error" id="terr"></p></div>` : ''}
+      ${s.test ? `<div class="dlg-sec"><h3>Výsledek testu</h3>${testForm}<button class="btn btn-primary btn-sm" id="tsave">Uložit a přepočítat zóny</button><p class="error" id="terr"></p></div>` : ''}
       ${s.status === 'planned' && s.sport !== 'race' ? `<div class="row" style="margin-top:16px">
-        <button class="btn ${st.s === 'done' ? 'btn-primary' : 'btn-ghost'}" data-st="done" ${past ? '' : 'disabled title="Odškrtnout jde až v den tréninku"'}>Hotovo</button>
+        <button class="btn ${st.s === 'done' ? 'btn-primary' : 'btn-ghost'}" data-st="done" ${past ? '' : 'disabled title="Odškrtnout jde až v den tréninku"'}>${ico('check')}Hotovo</button>
         <button class="btn ${st.s === 'skip' ? 'btn-primary' : 'btn-ghost'}" data-st="skip" ${past ? '' : 'disabled'}>Vynecháno</button>
         ${st.s ? '<button class="linkbtn" data-st="">Zrušit označení</button>' : ''}</div>
         ${past ? `<div class="field-row" style="margin-top:10px"><div class="field"><label for="rpe">Jak těžké to bylo? <span class="hint">(1–10)</span></label><select id="rpe"><option value="">–</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<option ${st.rpe == n ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div class="field"><label for="snote">Poznámka</label><input id="snote" type="text" maxlength="200" value="${esc(st.note || '')}"></div></div>${['swim', 'bike', 'run', 'brick'].includes(s.sport) ? resForm(s, st) : ''}` : ''}` : ''}
-      ${st.rpe >= 9 && !s.hard ? '<div class="callout callout-warn"><p class="small">Lehký trénink ti přišel hodně těžký. Když se to opakuje, zpomal nebo si dej den volna navíc.</p></div>' : ''}`, 'c-' + s.sport);
+      ${st.rpe >= 9 && !s.hard ? '<div class="callout callout-warn"><p class="small">Lehký trénink ti přišel hodně těžký. Když se to opakuje, zpomal nebo si dej den volna navíc.</p></div>' : ''}
+      ${moveBox(s, hit.w, st)}`, 'c-' + s.sport);
+    $$('[data-mvto]', root).forEach((b) => b.addEventListener('click', () => {
+      const to = b.dataset.mvto, from = s.date;
+      if (to === from) return;
+      setMove(s, to); save(); rebuild(); closeDlg(); curWeek = hit.w.index; route();
+      toast(to === (s.movedFrom || from) ? 'Vráceno na původní den' : `Přesunuto na ${DOWL[dowOf(to)]} ${dShort(to)}`);
+    }));
     $$('[data-st]', root).forEach((b) => b.addEventListener('click', () => {
       S.status = S.status || {};
       const prev = S.status[s.id] || {};
@@ -951,25 +1173,33 @@
     const maxSwim = Math.max(0, ...Wk.flatMap((w) => w.sessions.filter((s) => s.sport === 'swim').map((s) => s.m)));
     const cur = weekIndexForToday();
     const phases = [...new Set(Wk.map((w) => w.phase))];
-    body.innerHTML = `${warningsBox()}<div class="card stack">
-      <div class="row between"><h2 style="margin:0">${esc(PLAN.summary.distLabel)}${S.profile.raceName ? ' · ' + esc(S.profile.raceName) : ''}</h2><span class="chip">${esc(PLAN.summary.levelLabel)}${PLAN.summary.conservative ? ' · opatrný plán' : ''}</span></div>
-      <div class="kpis">
-        <div class="kpi"><b>${Wk.length}</b><span>${PLAN.summary.open ? `týdnů v bloku ${PLAN.summary.blockNo}` : 'týdnů'}, ${dShort(PLAN.summary.startDate)} – ${dShort(PLAN.summary.raceDate)}</span></div>
-        <div class="kpi"><b>${F.num(Math.max(...Wk.map((w) => w.load)), 1)} h</b><span>nejnáročnější týden</span></div>
-        <div class="kpi"><b>${F.dur(maxRide)}</b><span>nejdelší kolo</span></div>
-        <div class="kpi"><b>${F.dur(maxRun)}</b><span>nejdelší běh</span></div>
-        <div class="kpi"><b>${F.meters(maxSwim)}</b><span>nejdelší plavání</span></div>
+    const t = todayStr(), sm = PLAN.summary;
+    const past = Wk.flatMap((x) => x.sessions.concat(x.extras).filter((y) => y.sport !== 'race' && y.status === 'planned' && y.date <= t));
+    const doneAll = past.filter((y) => (status(y) || {}).s === 'done').length;
+    const segs = [];
+    for (const w of Wk) { const l = segs[segs.length - 1]; if (l && l.p === w.phase) l.n++; else segs.push({ p: w.phase, n: 1 }); }
+    body.innerHTML = `<section class="wk">
+        <h1 class="disp wk-title">Celý plán</h1>
+        <div class="wk-meta"><span class="cap" style="color:var(--ink)">${esc(sm.distLabel)}${S.profile.raceName ? ' · ' + esc(S.profile.raceName) : ''}</span><span class="cap">${esc(sm.levelLabel)}${sm.conservative ? ' · opatrný plán' : ''}</span><span class="cap">${dShort(sm.startDate)} – ${dShort(sm.raceDate)}</span></div>
+        <div class="score"><div>
+          <div><b>${Wk.length}</b><span>${sm.open ? `týdnů v bloku ${sm.blockNo}` : 'týdnů'}</span></div>
+          <div><b>${unitHtml(F.num(Math.max(...Wk.map((w) => w.load)), 1) + ' h')}</b><span>nejnáročnější týden</span></div>
+          <div><b>${unitHtml(F.dur(maxRide))}</b><span>nejdelší kolo</span></div>
+          <div><b>${unitHtml(F.dur(maxRun))}</b><span>nejdelší běh</span></div>
+          <div><b>${unitHtml(F.meters(maxSwim))}</b><span>nejdelší plavání</span></div>
+          <div><b>${past.length ? unitHtml(Math.round((doneAll / past.length) * 100) + ' %') : '–'}</b><span>splněno zatím</span></div>
+        </div></div>
+      </section>
+      ${warningsBox()}
+      <div style="margin-top:26px">
+        <div class="chart" role="img" aria-label="Týdenní objem tréninku po týdnech">${Wk.map((w, i) => { const b = w.bySport; return `<div class="col${i === cur ? ' cur' : ''}${w.isDeload ? ' dl' : ''}" data-week="${i}" title="Týden ${i + 1}: ${F.num(w.load, 1)} h"><i class="sw" style="height:${(b.swim / mx) * 100}%"></i><i class="bk" style="height:${(b.bike / mx) * 100}%"></i><i class="rn" style="height:${(b.run / mx) * 100}%"></i></div>`; }).join('')}</div>
+        <div class="phband" aria-hidden="true">${segs.map((g) => `<span style="--n:${g.n}" title="${esc(G.PHASE_LABEL[g.p])}">${esc(G.PHASE_LABEL[g.p])}</span>`).join('')}</div>
+        <div class="legend" style="margin-top:12px"><span><i class="dot sw"></i>plavání</span><span><i class="dot bk"></i>kolo</span><span><i class="dot rn"></i>běh</span><span><i class="dot" style="background:var(--signal)"></i>tento týden</span><span>šrafovaně = odlehčovací týden</span></div>
       </div>
-      <div>
-        <div class="chart" role="img" aria-label="Týdenní objem tréninku po týdnech">${Wk.map((w, i) => { const b = w.bySport; return `<div class="col ${i === cur ? 'cur' : ''}" data-week="${i}" title="Týden ${i + 1}: ${F.num(w.load, 1)} h"><i class="sw" style="height:${(b.swim / mx) * 100}%"></i><i class="bk" style="height:${(b.bike / mx) * 100}%"></i><i class="rn" style="height:${(b.run / mx) * 100}%"></i></div>`; }).join('')}</div>
-        <div class="phband" aria-hidden="true">${Wk.map((w) => `<i class="${PH_CLASS[w.phase]}" style="${w.isDeload ? 'opacity:.45' : ''}"></i>`).join('')}</div>
-        <div class="legend" style="margin-top:10px"><span><i class="dot sw"></i>plavání</span><span><i class="dot bk"></i>kolo</span><span><i class="dot rn"></i>běh</span>${phases.map((p) => `<span><i class="dot ${PH_CLASS[p]}"></i>${esc(G.PHASE_LABEL[p])}</span>`).join('')}<span>světlejší = odlehčovací týden</span></div>
-      </div>
-      <div class="scroll"><table class="weeklist"><thead><tr><th>Týden</th><th>Fáze</th><th>Objem</th><th>Dlouhé kolo</th><th>Dlouhý běh</th><th>Klíčové tréninky</th></tr></thead><tbody>
-      ${Wk.map((w, i) => { const a = lr(w), b = ln(w); return `<tr data-week="${i}" ${i === cur ? 'style="font-weight:650"' : ''}><td>${i + 1}<br><span class="muted small">${dShort(w.monday)}</span></td><td>${esc(w.phaseLabel)}${w.isDeload ? '<br><span class="badge b-deload">odlehčení</span>' : ''}${w.isReturn ? '<br><span class="badge b-muted">návrat</span>' : ''}</td><td class="num">${F.num(w.load, 1)} h</td><td class="num">${a ? F.dur(a.bikeMin || a.durMin) + (a.runMin ? ' + ' + a.runMin + ' min běh' : '') : '–'}</td><td class="num">${b ? F.dur(b.durMin) : '–'}</td><td class="small">${w.sessions.filter((s) => s.hard).map((s) => esc(s.title)).join(', ') || '–'}${w.doubleDays.length ? `<br><span class="badge b-dbl">${w.doubleDays.length}× 2 fáze</span>` : ''}</td></tr>`; }).join('')}
+      <div class="scroll" style="margin-top:26px"><table class="weeklist"><thead><tr><th>Týden</th><th>Fáze</th><th>Objem</th><th>Dlouhé kolo</th><th>Dlouhý běh</th><th>Klíčové tréninky</th></tr></thead><tbody>
+      ${Wk.map((w, i) => { const a = lr(w), b = ln(w); return `<tr data-week="${i}" class="${i === cur ? 'cur' : ''}"><td><b class="big">${pad2(i + 1)}</b><span class="muted small">${dShort(w.monday)}</span></td><td>${esc(w.phaseLabel)}${w.isDeload ? '<br><span class="badge b-deload">odlehčení</span>' : ''}${w.isReturn ? '<br><span class="badge">návrat</span>' : ''}</td><td class="num">${F.num(w.load, 1)} h</td><td class="num">${a ? F.dur(a.bikeMin || a.durMin) + (a.runMin ? ' + ' + a.runMin + ' min běh' : '') : '–'}</td><td class="num">${b ? F.dur(b.durMin) : '–'}</td><td class="small">${w.sessions.filter((s) => s.hard).map((s) => esc(s.title)).join(', ') || '–'}${w.doubleDays.length ? `<br><span class="badge b-dbl">${w.doubleDays.length}× 2 fáze</span>` : ''}</td></tr>`; }).join('')}
       </tbody></table></div>
-      <p class="small muted">Plán je deterministický: stejné odpovědi dají vždy stejný plán. Objem roste nejvýš asi o ${PLAN.summary.conservative ? '7' : '10'} % týdně, po ${PLAN.summary.conservative || ['50-59', '60+'].includes(S.profile.age) ? 'dvou' : 'třech'} náročnějších týdnech přichází odlehčovací.</p>
-    </div>`;
+      <p class="small muted" style="margin-top:12px">Stejné odpovědi dají vždy stejný plán. Objem roste nejvýš asi o ${sm.conservative ? '7' : '10'} % týdně, po ${sm.conservative || ['50-59', '60+'].includes(S.profile.age) ? 'dvou' : 'třech'} náročnějších týdnech přichází odlehčovací.</p>`;
     bindCommon(body);
     $$('[data-week]', body).forEach((e) => e.addEventListener('click', () => { curWeek = +e.dataset.week; location.hash = '#plan'; }));
   }
@@ -980,33 +1210,49 @@
     const hr = (sport, z) => { if (!Z.hr) return '–'; const r = Z.hr[sport][z]; return r ? (r[0] ? Math.round(r[0]) + '–' : 'do ') + Math.round(r[1]) : '–'; };
     const DESC = { Z1: 'Regenerace', Z2: 'Vytrvalost', Z3: 'Tempo', SS: 'Pod prahem', Z4: 'Práh', Z5: 'VO₂ / ostré úseky' };
     const RPE = { Z1: '2–3', Z2: '3–4', Z3: '5–6', SS: '6–7', Z4: '7–8', Z5: '8–9' };
-    const swimRows = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'].map((z) => `<tr><td><b>${z}</b> ${DESC[z]}</td><td class="num">${Z.swim.css ? F.mmss(Z.swim[z][0]) + '–' + F.mmss(Z.swim[z][1]) + '/100 m' : '–'}</td><td>${RPE[z]}</td></tr>`).join('');
-    const bikeRows = ['Z1', 'Z2', 'Z3', 'SS', 'Z4', 'Z5'].map((z) => `<tr><td><b>${z}</b> ${DESC[z]}</td><td class="num">${Z.bike.ftp ? (Z.bike[z][0] ? Math.round(Z.bike.ftp * Z.bike[z][0]) + '–' : 'do ') + Math.round(Z.bike.ftp * Z.bike[z][1]) + ' W' : '–'}</td><td class="num">${hr('bike', z === 'SS' ? 'Z3' : z)}</td><td>${RPE[z]}</td></tr>`).join('');
-    const runRows = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'].map((z) => `<tr><td><b>${z}</b> ${DESC[z]}</td><td class="num">${z === 'Z1' ? 'nad ' + F.mmss(Z.run.Z1[0]) : F.mmss(Z.run[z][0]) + '–' + F.mmss(Z.run[z][1])}/km</td><td class="num">${hr('run', z)}</td><td>${RPE[z]}</td></tr>`).join('');
-    body.innerHTML = `<div class="grid-2">
-      <div class="card c-swim" style="border-top:4px solid var(--swim)"><h2>Plavání</h2>
-        <p class="muted small">${Z.swim.css ? `Prahové tempo (CSS) <b>${F.mmss(Z.swim.css)}/100 m</b>.` : 'Zatím bez testu – plav podle pocitu (RPE). Test CSS máš v prvním týdnu.'}</p>
-        <div class="scroll"><table class="zt"><thead><tr><th>Zóna</th><th>Tempo</th><th>RPE</th></tr></thead><tbody>${swimRows}</tbody></table></div>
-        <h3 style="margin-top:16px">Nový test</h3><div class="field-row"><div class="field"><label for="z400">400 m</label><input id="z400" type="text" placeholder="mm:ss" value="${esc(pr.css ? pr.css.t400 : '')}"></div><div class="field"><label for="z200">200 m</label><input id="z200" type="text" placeholder="mm:ss" value="${esc(pr.css ? pr.css.t200 : '')}"></div></div>
-      </div>
-      <div class="card" style="border-top:4px solid var(--bike)"><h2>Kolo</h2>
-        <p class="muted small">${Z.bike.ftp ? `FTP <b>${Z.bike.ftp} W</b>${pr.weightKg ? ` (${F.num(Z.bike.ftp / pr.weightKg, 1)} W/kg)` : ''}${pr.lab && pr.lab.bikeLt2W ? ' – z laboratoře (výkon na LT2)' : ''}.` : 'Bez FTP jezdi podle tepu nebo pocitu.'} ${Z.hr ? 'Tepové zóny na kole jsou o pár tepů níž než v běhu.' : ''}</p>
+    const zc = (z) => `<span class="zchip z${z === 'SS' ? 'ss' : z.slice(1)}">${z}</span>`;
+    const swimRows = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'].map((z) => `<tr><td class="zn">${zc(z)}${DESC[z]}</td><td class="num">${Z.swim.css ? F.mmss(Z.swim[z][0]) + '–' + F.mmss(Z.swim[z][1]) : '–'}</td><td>${RPE[z]}</td></tr>`).join('');
+    const bikeRows = ['Z1', 'Z2', 'Z3', 'SS', 'Z4', 'Z5'].map((z) => `<tr><td class="zn">${zc(z)}${DESC[z]}</td><td class="num">${Z.bike.ftp ? (Z.bike[z][0] ? Math.round(Z.bike.ftp * Z.bike[z][0]) + '–' : 'do ') + Math.round(Z.bike.ftp * Z.bike[z][1]) + ' W' : '–'}</td><td class="num">${hr('bike', z === 'SS' ? 'Z3' : z)}</td><td>${RPE[z]}</td></tr>`).join('');
+    const runRows = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'].map((z) => `<tr><td class="zn">${zc(z)}${DESC[z]}</td><td class="num">${z === 'Z1' ? 'nad ' + F.mmss(Z.run.Z1[0]) : F.mmss(Z.run[z][0]) + '–' + F.mmss(Z.run[z][1])}</td><td class="num">${hr('run', z)}</td><td>${RPE[z]}</td></tr>`).join('');
+    // heart-rate ruler for running: zone widths in proportion, threshold marked
+    const ruler = (() => {
+      const H = Z.hr && Z.hr.run;
+      if (!H || !H.Z5) return '';
+      const lt = (pr.lab && +pr.lab.runLt2Hr) || +pr.lthr || null, top = Math.max(+pr.maxHr || 0, H.Z5[1]);
+      const lo = Math.floor((H.Z2[0] - 25) / 5) * 5, span = top - lo;
+      const edges = [lo, H.Z2[0], H.Z3[0], H.Z4[0], H.Z5[0], H.Z5[1]].map(Math.round);
+      const x = (v) => ((v - lo) / span) * 100;
+      return `<div class="hr-ruler" aria-label="Tepové zóny pro běh"><p class="cap">Tepové zóny pro běh · tepů za minutu</p><div class="hr-bar" style="margin-top:26px">${[1, 2, 3, 4, 5].map((k) => `<i class="z${k}" style="width:${x(edges[k]) - x(edges[k - 1])}%">Z${k}</i>`).join('')}${top > edges[5] ? `<i class="top" style="width:${100 - x(edges[5])}%"></i>` : ''}${lt ? `<span class="lt" style="left:${x(lt)}%"></span><span class="lt-l" style="left:${x(lt)}%">Práh ${Math.round(lt)}</span>` : ''}${top > edges[5] ? `<span class="mx">max ${Math.round(top)}</span>` : ''}</div>
+        <div class="hr-ticks">${edges.map((v, i) => `<span style="left:${x(v)}%">${v}</span>`).join('')}</div></div>`;
+    })();
+    body.innerHTML = `${tabHead(null, 'Zóny', 'Tempa, watty a tepy pro tvoje tréninky. Po novém testu je přepiš dole a plán se přepočítá.')}
+    <div class="zcols">
+      <section class="zcol"><h2>${ico('swim')}Plavání</h2>
+        ${Z.swim.css ? `<div class="zbig">${F.mmss(Z.swim.css)}<small>/100 m</small></div><p class="cap zl">Prahové tempo (CSS)</p>` : '<p class="small muted zl">Zatím bez testu – plav podle pocitu (RPE). Test CSS máš v prvním týdnu.</p>'}
+        <div class="scroll"><table class="zt"><thead><tr><th>Zóna</th><th>Tempo /100 m</th><th>RPE</th></tr></thead><tbody>${swimRows}</tbody></table></div>
+        <div class="ztest"><p class="cap">${ico('test', 'xs')}Nový test</p><div class="field-row"><div class="field"><label for="z400">400 m <span class="hint">mm:ss</span></label><input id="z400" type="text" placeholder="mm:ss" value="${esc(pr.css ? pr.css.t400 : '')}"></div><div class="field"><label for="z200">200 m <span class="hint">mm:ss</span></label><input id="z200" type="text" placeholder="mm:ss" value="${esc(pr.css ? pr.css.t200 : '')}"></div></div></div>
+      </section>
+      <section class="zcol"><h2>${ico('bike')}Kolo</h2>
+        ${Z.bike.ftp ? `<div class="zbig">${Z.bike.ftp}<small>W</small>${pr.weightKg ? ` ${F.num(Z.bike.ftp / pr.weightKg, 1)}<small>W/kg</small>` : ''}</div><p class="cap zl">FTP${pr.lab && pr.lab.bikeLt2W ? ' – z laboratoře (výkon na LT2)' : ''}</p>` : '<p class="small muted zl">Bez FTP jezdi podle tepu nebo pocitu.</p>'}
         <div class="scroll"><table class="zt"><thead><tr><th>Zóna</th><th>Výkon</th><th>Tep</th><th>RPE</th></tr></thead><tbody>${bikeRows}</tbody></table></div>
-        <h3 style="margin-top:16px">Nový test</h3><div class="field-row"><div class="field"><label for="zftp">FTP (W)</label><input id="zftp" type="number" min="60" max="500" value="${esc(pr.ftp || '')}"></div><div class="field"><label for="z20">nebo průměr 20min testu (W)</label><input id="z20" type="number" min="60" max="600"></div></div>
-      </div>
-      <div class="card" style="border-top:4px solid var(--run)"><h2>Běh</h2>
-        <p class="muted small">Prahové tempo <b>${F.mmss(Z.run.T)}/km</b>${pr.lab && pr.lab.runLt2Pace ? ' – z laboratoře (tempo na LT2)' : Z.run.tested ? '' : ' – odhad podle objemu, zpřesní ho test nebo závod'}.</p>
-        <div class="scroll"><table class="zt"><thead><tr><th>Zóna</th><th>Tempo</th><th>Tep</th><th>RPE</th></tr></thead><tbody>${runRows}</tbody></table></div>
-        <h3 style="margin-top:16px">Nový výsledek</h3><div class="field-row"><div class="field"><label for="zrd">Trať</label><select id="zrd"><option value="">beze změny</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5">půlmaraton</option><option value="t30">30min test (m)</option></select></div><div class="field"><label for="zrt">Čas nebo metry</label><input id="zrt" type="text" placeholder="mm:ss"></div></div>
-      </div>
-      <div class="card"><h2>Tep</h2>
-        <p class="muted small">${Z.hr ? (Z.hr.lab ? 'Tepové zóny z laboratorního testu (nejpřesnější).' : Z.hr.kind === 'lthr' ? 'Zóny z prahového tepu (přesnější).' : 'Zóny z maximálního tepu.') : 'Zadej prahový nebo maximální tep a přidáme tepové zóny.'}</p>
-        <div class="field-row"><div class="field"><label for="zmax">Maximální tep</label><input id="zmax" type="number" min="120" max="230" value="${esc(pr.maxHr || '')}"></div><div class="field"><label for="zlt">Prahový tep (běh)</label><input id="zlt" type="number" min="100" max="215" value="${esc(pr.lthr || '')}"></div></div>
-        <p class="small muted">Prahový tep = průměrný tep posledních 20 minut 30minutového testu na maximum.</p>
-        <details id="zlab-det"${pr.lab ? ' open' : ''}><summary><strong>Výsledky z laboratoře</strong> <span class="hint">(laktátový nebo spiroergometrický test)</span></summary><div id="zlab" style="margin-top:10px">${labHtml('z-', pr.lab)}</div></details>
-      </div>
+        ${Z.hr ? '<p class="small muted" style="margin:8px 0 0">Tepové zóny na kole jsou o pár tepů níž než v běhu.</p>' : ''}
+        <div class="ztest"><p class="cap">${ico('test', 'xs')}Nový test</p><div class="field-row"><div class="field"><label for="zftp">FTP <span class="hint">W</span></label><input id="zftp" type="number" min="60" max="500" value="${esc(pr.ftp || '')}"></div><div class="field"><label for="z20">nebo 20min test <span class="hint">průměr W</span></label><input id="z20" type="number" min="60" max="600"></div></div></div>
+      </section>
+      <section class="zcol"><h2>${ico('run')}Běh</h2>
+        <div class="zbig">${F.mmss(Z.run.T)}<small>/km</small></div><p class="cap zl">Prahové tempo${pr.lab && pr.lab.runLt2Pace ? ' – z laboratoře (tempo na LT2)' : Z.run.tested ? '' : ' – odhad podle objemu, zpřesní ho test nebo závod'}</p>
+        <div class="scroll"><table class="zt"><thead><tr><th>Zóna</th><th>Tempo /km</th><th>Tep</th><th>RPE</th></tr></thead><tbody>${runRows}</tbody></table></div>
+        <div class="ztest"><p class="cap">${ico('test', 'xs')}Nový výsledek</p><div class="field-row"><div class="field"><label for="zrd">Trať</label><select id="zrd"><option value="">beze změny</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5">půlmaraton</option><option value="t30">30min test (m)</option></select></div><div class="field"><label for="zrt">Čas nebo metry</label><input id="zrt" type="text" placeholder="mm:ss"></div></div></div>
+      </section>
     </div>
-    <div class="row" style="margin-top:16px"><button class="btn btn-primary" id="zsave">Uložit a přepočítat plán</button><span class="error" id="zerr"></span></div>`;
+    <section class="sect"><h2>Tep</h2>
+      <div class="grid-2" style="align-items:start">
+        <div><p class="small muted">${Z.hr ? (Z.hr.lab ? 'Tepové zóny z laboratorního testu (nejpřesnější).' : Z.hr.kind === 'lthr' ? 'Zóny z prahového tepu (přesnější).' : 'Zóny z maximálního tepu.') : 'Zadej prahový nebo maximální tep a přidáme tepové zóny.'} Prahový tep = průměr posledních 20 minut 30minutového testu na maximum.</p>
+          <div class="field-row"><div class="field"><label for="zmax">Maximální tep</label><input id="zmax" type="number" min="120" max="230" value="${esc(pr.maxHr || '')}"></div><div class="field"><label for="zlt">Prahový tep (běh)</label><input id="zlt" type="number" min="100" max="215" value="${esc(pr.lthr || '')}"></div></div>
+          <details id="zlab-det"${pr.lab ? ' open' : ''}><summary><strong>Výsledky z laboratoře</strong> <span class="hint">(laktátový nebo spiroergometrický test)</span></summary><div id="zlab" style="margin-top:10px">${labHtml('z-', pr.lab)}</div></details></div>
+        <div>${ruler}</div>
+      </div>
+    </section>
+    <div class="row" style="margin-top:20px"><button class="btn btn-primary" id="zsave">Uložit a přepočítat plán</button><span class="error" id="zerr"></span></div>`;
     $('#zsave').addEventListener('click', () => {
       const pr2 = JSON.parse(JSON.stringify(pr));
       const err = (m) => ($('#zerr').textContent = m);
@@ -1040,20 +1286,20 @@
     const cBike = R.carbs[1] ? [Math.round(R.carbs[0] * bikeH), Math.round(R.carbs[1] * bikeH)] : [0, 0];
     const cRun = R.carbs[1] ? [Math.round(R.carbs[0] * 0.7 * runH), Math.round(R.carbs[1] * 0.7 * runH)] : [0, 0];
     const tgtT = G.parseTime(pr.targetTime);
-    body.innerHTML = `<div class="card stack">
-      <div class="row between"><h2 style="margin:0">${pr.mode === 'open' ? `Kdybys teď závodil(a): ${esc(D.label.toLowerCase())}` : `${esc(pr.raceName || D.label)} · ${dLong(pr.raceDate)}`}</h2>
-        <label class="row small" style="gap:6px">Trať kola <select id="rcourse" style="width:auto;min-height:36px">${Object.entries(G.COURSE).map(([k, v]) => `<option value="${k}" ${k === course ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></label></div>
-      <div class="kpis"><div class="kpi"><b>${F.hms(R.total)}</b><span>odhad cílového času podle současné výkonnosti</span></div>${tgtT ? `<div class="kpi"><b>${F.hms(tgtT)}</b><span>tvůj cíl${tgtT < R.total * 0.95 ? ' – zatím ambiciózní' : tgtT > R.total * 1.05 ? ' – máš rezervu' : ' – sedí'}</span></div>` : ''}</div>
-      <div class="racebar" style="height:44px" role="img" aria-label="Rozložení času v závodě">${parts.map(([c, l, t]) => `<div class="${c}" style="width:${(t / R.total) * 100}%" title="${l} ${F.hms(t)}">${c === 'tr' ? '' : l + ' ' + F.hms(t)}</div>`).join('')}</div>
-      <div class="split">
-        <div class="kpi"><b>${F.hms(R.swimS)}</b><span>Plavání ${F.meters(D.swimM)} · ${F.mmss(R.swimPace)}/100 m</span></div>
-        <div class="kpi"><b>${F.hms(R.t1 + R.t2)}</b><span>Obě depa</span></div>
-        <div class="kpi"><b>${F.hms(R.bikeS)}</b><span>Kolo ${D.bikeKm} km · ${F.num(R.bikeKmh, 1)} km/h${R.watts ? ' · ' + Math.round(R.watts) + ' W' : ''}</span></div>
-        <div class="kpi"><b>${F.hms(R.runS)}</b><span>Běh ${F.num(D.runKm, 1)} km · ${F.mmss(R.runPace)}/km</span></div>
-      </div>
-      <p class="small muted">Odhad počítá s neoprenem, bezvětřím a průměrnými depy. Je to orientační číslo z tvých testů – po nových testech v záložce Zóny se zpřesní.</p>
-    </div>
-    <div class="grid-2" style="margin-top:16px">
+    body.innerHTML = `<section class="race-h"><div><h1 class="cap race-name">${pr.mode === 'open' ? `Kdybys teď závodil(a): ${esc(D.label.toLowerCase())}` : `${esc(pr.raceName || D.label)} · ${dLong(pr.raceDate)}`}</h1>
+        <div class="race-t">${F.hms(R.total)}</div>
+        <p class="cap" style="margin:8px 0 0">Odhad cílového času podle současné výkonnosti${tgtT ? ` · tvůj cíl ${F.hms(tgtT)}${tgtT < R.total * 0.95 ? ' – zatím ambiciózní' : tgtT > R.total * 1.05 ? ' – máš rezervu' : ' – sedí'}` : ''}</p></div>
+        <div class="field" style="margin:0;min-width:180px"><label for="rcourse">Trať kola</label><select id="rcourse">${Object.entries(G.COURSE).map(([k, v]) => `<option value="${k}" ${k === course ? 'selected' : ''}>${v[1]}</option>`).join('')}</select></div></section>
+      <div class="racebar" style="height:40px;margin-top:20px" role="img" aria-label="Rozložení času v závodě">${parts.map(([c, l, t]) => `<div class="${c}" style="width:${(t / R.total) * 100}%" title="${l} ${F.hms(t)}">${c === 'tr' ? '' : l}</div>`).join('')}</div>
+      <div class="score" style="margin-top:12px"><div>
+        <div><b>${F.hms(R.swimS)}</b><span>Plavání ${F.meters(D.swimM)} · ${F.mmss(R.swimPace)}/100 m</span></div>
+        <div><b>${F.hms(R.t1 + R.t2)}</b><span>Obě depa</span></div>
+        <div><b>${F.hms(R.bikeS)}</b><span>Kolo ${D.bikeKm} km · ${F.num(R.bikeKmh, 1)} km/h${R.watts ? ' · ' + Math.round(R.watts) + ' W' : ''}</span></div>
+        <div><b>${F.hms(R.runS)}</b><span>Běh ${F.num(D.runKm, 1)} km · ${F.mmss(R.runPace)}/km</span></div>
+      </div></div>
+      <p class="small muted" style="margin-top:10px">Odhad počítá s neoprenem, bezvětřím a průměrnými depy. Po nových testech v záložce Zóny se zpřesní.</p>
+      ${photoFig('race') ? `<div class="race-photo">${photoFig('race')}</div>` : ''}
+    <div class="grid-2" style="margin-top:22px">
       <div class="card"><h2>Rozložení sil</h2>
         <ol class="steps c-swim"><li class="main"><span class="k">Plavání</span>Start v klidu z boku nebo zezadu, pokud nejsi silný plavec. Prvních 100–200 m rychleji, pak ${esc(G.tgt(P, 'swim', 'RP'))}. Orientace každých 6–8 temp.</li></ol>
         <ol class="steps c-bike"><li class="main"><span class="k">Kolo</span>${R.watts ? `Cíl ${Math.round(R.watts * 0.97)}–${Math.round(R.watts * 1.03)} W (${Math.round(R.bikeIF * 100)} % FTP). Do kopce nejvýš o 10–15 % víc, z kopce šlapej lehce dál.` : `Drž ${P.dist === 'full' || P.dist === 'half' ? 'zónu 2, horní hranici' : 'tempo kolem zóny 3–4'} – ${esc(G.tgt(P, 'bike', 'RP'))}.`} Prvních 10 minut lehčeji, ať se srovná tep po plavání.</li></ol>
@@ -1079,17 +1325,21 @@
     const evs = S.events || [];
     const t = todayStr();
     const weeks = PLAN.weeks || [];
-    body.innerHTML = `<div class="grid-2">
-      <div class="card"><h2>Nemoc nebo zranění</h2><p class="muted small">Dny nemoci se z plánu vyškrtnou, týden má jen lehké tréninky a po návratu se objem postupně vrací. Sportovat se horečkou nebo s bolestí na hrudi nedoporučujeme – při potížích se poraď s lékařem.</p>
+    const moved = weeks.flatMap((w) => w.sessions.concat(w.extras).filter((s) => s.movedFrom || (status(s) || {}).auto));
+    body.innerHTML = `${tabHead(null, 'Úpravy', '')}<div class="grid-2">
+      <div class="card"><h2>Nemoc nebo zranění</h2><p class="muted small">Dny nemoci se vyškrtnou a po návratu se objem postupně vrací. S horečkou nebo bolestí na hrudi nesportuj, při potížích se poraď s lékařem.</p>
         <div class="stack" style="gap:0"><div class="field"><label for="sfrom">Od</label><input type="date" id="sfrom" value="${t}"></div><div class="field"><label for="sto">Do</label><input type="date" id="sto" value="${t}"></div></div>
         <button class="btn btn-primary" id="addsick" ${PLAN.summary.blocked ? 'disabled' : ''}>Přidat nemoc</button></div>
       <div class="card"><h2>Vynechaný týden</h2><p class="muted small">Dovolená, práce, cokoli. Další týden začne lehčeji.</p>
         <div class="field"><label for="mweek">Týden</label><select id="mweek">${weeks.filter((w) => !w.isRace).map((w) => `<option value="${w.index}" ${t >= w.monday && t <= addD(w.monday, 6) ? 'selected' : ''}>Týden ${w.index + 1} (${dShort(w.monday)})</option>`).join('')}</select></div>
         <button class="btn btn-primary" id="addmiss" ${PLAN.summary.blocked ? 'disabled' : ''}>Označit jako vynechaný</button></div>
     </div>
-    <div class="card" style="margin-top:16px"><h2>Zadané změny</h2>${evs.length ? evs.map((e, i) => `<div class="food-row"><span class="grow">${e.type === 'sick' ? `Nemoc ${dShort(e.from)} – ${dShort(e.to)}` : e.type === 'feel' ? `Týden ${+e.week + 1}: ${+e.v > 0 ? 's rezervou' : +e.v < 0 ? 'bylo toho moc' : 'akorát'}` : e.type === 'focus' ? `Týden ${+e.week + 1}: víc ${FOCUS_L[e.sport] || ''}` : `Vynechaný týden ${+e.week + 1}`}</span><button class="btn btn-ghost btn-sm" data-delev="${i}">Smazat</button></div>`).join('') : '<p class="muted">Zatím nic.</p>'}</div>
-    <div class="grid-2" style="margin-top:16px">
-      <div class="card"><h2>Změnit zadání</h2><p class="muted small">Jiné dny, víc nebo míň času, jiný závod. Odškrtnuté tréninky zůstanou, pokud se nemění začátek plánu.</p><a class="btn btn-ghost" href="#dotaznik">Upravit odpovědi</a></div>
+    <div class="grid-2" style="margin-top:10px">
+    <div class="card mv-list"><h2>Přesunuté tréninky</h2>${moved.length ? moved.map((s) => `<div class="food-row"><span class="grow">${spIco(s.sport)} <b>${esc(s.title)}</b><br><span class="small muted">${s.movedFrom ? `${DOWS[dowOf(s.movedFrom)]} ${dShort(s.movedFrom)} → ${DOWS[dowOf(s.date)]} ${dShort(s.date)}` : `${DOWS[dowOf(s.date)]} ${dShort(s.date)} · nevešlo se, vynecháno`}</span></span><button class="btn btn-ghost btn-sm" data-unmove="${esc(s.id)}">Vrátit</button></div>`).join('') + '<button class="btn btn-ghost btn-sm" id="unmove-all" style="margin-top:12px">Vrátit všechny přesuny</button>' : '<p class="muted small">Zatím nic. Trénink přesuneš v jeho detailu (Jiný den), celý týden tlačítkem Přeplánovat týden.</p>'}</div>
+    <div class="card"><h2>Zadané změny</h2>${evs.length ? evs.map((e, i) => `<div class="food-row"><span class="grow">${e.type === 'sick' ? `Nemoc ${dShort(e.from)} – ${dShort(e.to)}` : e.type === 'feel' ? `Týden ${+e.week + 1}: ${+e.v > 0 ? 's rezervou' : +e.v < 0 ? 'bylo toho moc' : 'akorát'}` : e.type === 'focus' ? `Týden ${+e.week + 1}: víc ${FOCUS_L[e.sport] || ''}` : `Vynechaný týden ${+e.week + 1}`}</span><button class="btn btn-ghost btn-sm" data-delev="${i}">Smazat</button></div>`).join('') : '<p class="muted small">Zatím nic.</p>'}</div>
+    </div>
+    <div class="grid-2" style="margin-top:10px">
+      <div class="card"><h2>Změnit zadání</h2><p class="muted small">Jiné dny, víc nebo míň času, jiný závod. Odškrtnuté tréninky zůstanou, pokud se nemění začátek plánu. Ruční přesuny se zruší.</p><a class="btn btn-ghost" href="#dotaznik">Upravit odpovědi</a></div>
       <div class="card"><h2>Kalendář</h2><p class="muted small">Tréninky jako celodenní události (.ics) pro Google, Apple i Outlook kalendář.</p><div class="row"><button class="btn btn-ghost" id="ics-dl" hidden>Stáhnout .ics</button><button class="btn btn-ghost" id="ics-copy">Kopírovat .ics</button></div></div>
       <div class="card"><h2>Záloha</h2><p class="muted small">Plán, odškrtnuté tréninky i jídelníček. Hodí se pro přenos do jiného prohlížeče.</p>
         <div class="row"><button class="btn btn-ghost" id="bk-dl" hidden>Stáhnout zálohu</button><button class="btn btn-ghost" id="bk-copy">Kopírovat zálohu</button></div>
@@ -1101,7 +1351,10 @@
     $('#addsick').addEventListener('click', () => { const a = $('#sfrom').value, b = $('#sto').value; if (!a || !b || b < a) return toast('Zkontroluj data'); addEv({ type: 'sick', from: a, to: b }); });
     $('#addmiss').addEventListener('click', () => addEv({ type: 'missed', week: +$('#mweek').value }));
     $$('[data-delev]', body).forEach((b) => b.addEventListener('click', () => { S.events.splice(+b.dataset.delev, 1); save(); rebuild(); renderAdjust(body); }));
-    const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { dialog(`<div class="dlg-head"><h2>Zkopíruj ručně</h2><button class="btn btn-ghost btn-sm" data-close>✕</button></div><textarea rows="10" readonly>${esc(txt)}</textarea>`); } };
+    const unmove = (id) => { if (S.moves) delete S.moves[id]; if (S.status && S.status[id] && S.status[id].auto) delete S.status[id]; };
+    $$('[data-unmove]', body).forEach((b) => b.addEventListener('click', () => { unmove(b.dataset.unmove); save(); rebuild(); renderAdjust(body); toast('Vráceno na původní den'); }));
+    if ($('#unmove-all', body)) $('#unmove-all', body).addEventListener('click', () => { moved.forEach((s) => unmove(s.id)); save(); rebuild(); renderAdjust(body); toast('Všechny přesuny vráceny'); });
+    const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { dialog(`<div class="dlg-head"><h2>Zkopíruj ručně</h2><button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div><textarea rows="10" readonly>${esc(txt)}</textarea>`); } };
     const backup = () => JSON.stringify({ app: 'triatlonovy-plan', v: 1, plan: S, food: store.get(NKEY) });
     $('#ics-copy').addEventListener('click', () => copy(ics(), 'Kalendář zkopírován – ulož ho jako soubor .ics'));
     $('#bk-copy').addEventListener('click', () => copy(backup(), 'Záloha zkopírována'));
@@ -1272,7 +1525,7 @@
     if (!N.prof) return nSetup(body, N);
     if (!nDay) nDay = todayStr();
     const sub = [['den', 'Den'], ['grafy', 'Grafy'], ['telo', 'Tělo'], ['nastaveni', 'Nastavení']];
-    body.innerHTML = `<div class="row" style="margin-bottom:14px">${sub.map(([k, l]) => `<button class="chip" aria-pressed="${nTab === k}" data-ntab="${k}">${l}</button>`).join('')}</div><div id="nbody"></div>
+    body.innerHTML = `${tabHead('food', 'Jídlo', 'Cíl energie a živin podle tréninku v plánu. Zapisuj, co sníš, návrhy doplní, co chybí.')}<div class="subtabs">${sub.map(([k, l]) => `<button class="chip" aria-pressed="${nTab === k}" data-ntab="${k}">${l}</button>`).join('')}</div><div id="nbody"></div>
       <p class="small muted" style="margin-top:16px">Hodnoty jsou přibližné (tabulkové průměry), nejde o lékařské ani výživové doporučení. Při zdravotních potížích nebo poruchách příjmu potravy se poraď s odborníkem.</p>`;
     $$('[data-ntab]', body).forEach((b) => b.addEventListener('click', () => { nTab = b.dataset.ntab; renderFood(body); }));
     const nb = $('#nbody', body);
@@ -1285,7 +1538,7 @@
     const pr = N.prof || { sex: (S && S.profile && S.profile.sex) || 'm', age: { '18-39': 30, '40-49': 45, '50-59': 55, '60+': 63 }[S && S.profile && S.profile.age] || 30, height: 178, weight: (S && S.profile && S.profile.weightKg) || 75, activity: 'light', goal: 'keep', level: 2, fatPct: null };
     const b = N.prof ? nBody(N) : { kg: pr.weight, fat: pr.fatPct };
     const rates = nRates({ kg: b.kg, fat: b.fat }, pr);
-    el.innerHTML = `<div class="card" style="max-width:760px"><h2>${N.prof ? 'Nastavení' : 'Jídlo – nastavení'}</h2><p class="muted small">Z těchto údajů a z tréninků v plánu spočítáme denní cíl energie a živin. Vše zůstává jen v tomto prohlížeči.</p>
+    el.innerHTML = `${outer ? '' : tabHead('food', 'Jídlo', 'Cíl energie a živin podle tréninku v plánu.')}<div class="card" style="max-width:760px"><h2>${N.prof ? 'Nastavení' : 'Nejdřív pár údajů'}</h2><p class="muted small">Z těchto údajů a z tréninků v plánu spočítáme denní cíl energie a živin. Vše zůstává jen v tomto prohlížeči.</p>
       <div class="field-row">
         <div class="field"><label for="n-sex">Pohlaví</label><select id="n-sex"><option value="m" ${pr.sex === 'm' ? 'selected' : ''}>muž</option><option value="f" ${pr.sex === 'f' ? 'selected' : ''}>žena</option></select></div>
         <div class="field"><label for="n-age">Věk</label><input id="n-age" type="number" min="18" max="90" value="${esc(pr.age)}"></div>
@@ -1331,8 +1584,8 @@
     const hits = q ? foods.filter((x) => norm(x.name).includes(q) || norm(x.group).includes(q)).slice(0, 30) : [];
     const train = tg.burn.items;
     el.innerHTML = `<div class="card">
-      <div class="row between"><button class="btn btn-ghost btn-sm" id="nprev" aria-label="Předchozí den">‹</button><b>${d === todayStr() ? 'Dnes · ' : ''}${DOWL[dowOf(d)]} ${dShort(d)}</b><button class="btn btn-ghost btn-sm" id="nnext" aria-label="Další den">›</button></div>
-      <div class="nut-big" style="margin-top:12px"><div><span class="small muted">Cíl</span><b>${nf(tg.kcal)}</b><span class="small muted">kcal</span></div><div><span class="small muted">Snědeno</span><b>${nf(eaten.kcal)}</b><span class="small muted">kcal</span></div><div><span class="small muted">${tg.kcal - eaten.kcal >= 0 ? 'Zbývá' : 'Navíc'}</span><b>${nf(Math.abs(tg.kcal - eaten.kcal))}</b><span class="small muted">kcal</span></div></div>
+      <div class="row between" style="align-items:center"><button class="ibtn" id="nprev" aria-label="Předchozí den">${ico('prev')}</button><b class="cap" style="color:var(--ink);font-size:13px">${d === todayStr() ? 'Dnes · ' : ''}${DOWL[dowOf(d)]} ${dShort(d)}</b><button class="ibtn" id="nnext" aria-label="Další den">${ico('next')}</button></div>
+      <div class="nut-big" style="margin-top:12px"><div><span class="cap">Cíl</span><b>${nf(tg.kcal)}</b><span class="small muted">kcal</span></div><div><span class="cap">Snědeno</span><b>${nf(eaten.kcal)}</b><span class="small muted">kcal</span></div><div><span class="cap">${tg.kcal - eaten.kcal >= 0 ? 'Zbývá' : 'Navíc'}</span><b>${nf(Math.abs(tg.kcal - eaten.kcal))}</b><span class="small muted">kcal</span></div></div>
       <p class="small muted" style="margin:10px 0 0">Běžný den ${nf(tg.everyday)} kcal + trénink ${nf(tg.burn.kcal)} kcal${train.length ? ' (' + train.map((x) => esc(x.title) + ' ' + x.kcal).join(', ') + ')' : ''}${tg.delta ? ` ${tg.delta < 0 ? '−' : '+'} ${nf(Math.abs(tg.delta))} kcal podle cíle` : ''}${tg.shift ? ` ${tg.shift < 0 ? '−' : '+'} ${nf(Math.abs(tg.shift))} kcal vyrovnání za včerejšek` : ''}.${tg.why ? ' ' + esc(tg.why) : ''}</p>
       ${NUTS.map((n) => nBar(n, eaten[n.k], tg[n.k], tg)).join('')}<p class="small muted" style="margin:8px 0 0" id="n-split">Poměr energie dnes: sacharidy ${Math.round(((tg.c * 4) / tg.kcal) * 100)} %, tuky ${Math.round(((tg.f * 9) / tg.kcal) * 100)} %, bílkoviny ${Math.round(((tg.p * 4) / tg.kcal) * 100)} %. Čím víc tréninku, tím víc sacharidů a méně tuků.</p>
       <p class="small muted" style="margin-top:10px">Sacharidy dnes aspoň ${nf(tg.gkg)} g na kg (${nf(tg.b.kg * tg.gkg)} g) – podle délky tréninku.</p>
@@ -1340,7 +1593,7 @@
     ${train.length && d >= todayStr() ? `<div class="callout callout-info" style="margin-top:16px"><p><strong>Kolem tréninku</strong></p><p class="small">2–3 h před: hlavně sacharidy a málo vlákniny (pečivo s medem, rýže, banán). ${train.some((x) => x.min >= 75) ? 'Během dlouhého tréninku 30–90 g sacharidů za hodinu podle délky. ' : ''}Do hodiny po tréninku sacharidy + 20–30 g bílkovin (např. tvaroh s ovocem, kakao s rohlíkem).</p></div>` : ''}
     <div class="grid-2" style="margin-top:16px">
       <div class="card"><h2 style="font-size:1.2rem">Co jsi snědl(a)</h2>
-        ${MEALS.map((m, i) => { const xs = log.filter((e) => e.meal === i); return xs.length ? `<p class="small muted" style="margin:10px 0 0"><b>${m}</b> · ${nf(nSum(xs).kcal)} kcal</p>${xs.map((e) => `<div class="food-row"><span class="grow">${esc(e.name)} <span class="muted small">${nf(e.grams)} g</span></span><span class="small num">${nf(e.kcal)} kcal</span><button class="btn btn-ghost btn-sm" data-delf="${esc(e.id)}" aria-label="Smazat">✕</button></div>`).join('')}` : ''; }).join('') || '<p class="muted">Zatím nic.</p>'}
+        ${MEALS.map((m, i) => { const xs = log.filter((e) => e.meal === i); return xs.length ? `<p class="small muted" style="margin:10px 0 0"><b>${m}</b> · ${nf(nSum(xs).kcal)} kcal</p>${xs.map((e) => `<div class="food-row"><span class="grow">${esc(e.name)} <span class="muted small">${nf(e.grams)} g</span></span><span class="small num">${nf(e.kcal)} kcal</span><button class="ibtn" data-delf="${esc(e.id)}" aria-label="Smazat">${ico('close', 's')}</button></div>`).join('')}` : ''; }).join('') || '<p class="muted">Zatím nic.</p>'}
         <h3 style="margin-top:16px">Přidat jídlo</h3>
         <div class="field-row"><div class="field"><label for="nmeal">Kdy</label><select id="nmeal">${MEALS.map((m, i) => `<option value="${i}" ${i === nMeal ? 'selected' : ''}>${m}</option>`).join('')}</select></div><div class="field"><label for="nq">Hledat</label><input id="nq" type="search" placeholder="např. ovesné vločky" value="${esc(nQuery)}" autocomplete="off"></div></div>
         ${q ? `<div class="pick">${hits.length ? hits.map((x, i) => `<button type="button" data-pick="${i}"><span>${esc(x.name)} <span class="muted small">${esc(x.portionLabel || '')} ${x.portion ? x.portion + ' g' : ''}</span></span><span class="small muted num">${nf(x.kcal)} kcal/100 g</span></button>`).join('') : '<p class="muted" style="padding:10px">Nic nenalezeno – přidej vlastní potravinu níž.</p>'}</div>` : ''}
@@ -1361,7 +1614,7 @@
     const addEntry = (fd, g) => { N.log[d] = [...(N.log[d] || []), nEntry(fd, g, nMeal)]; nSave(N); nQuery = ''; renderFood(outer); toast('Přidáno'); };
     $$('[data-pick]', el).forEach((b) => b.addEventListener('click', () => {
       const fd = hits[+b.dataset.pick];
-      const root = dialog(`<div class="dlg-head"><h2>${esc(fd.name)}</h2><button class="btn btn-ghost btn-sm" data-close>✕</button></div><p class="muted small">${nf(fd.kcal)} kcal · B ${nf(fd.p, 1)} · S ${nf(fd.c, 1)} · T ${nf(fd.f, 1)} g na 100 g</p><div class="field"><label for="pg">Množství (g)</label><input id="pg" type="number" min="1" max="3000" value="${fd.portion || 100}"></div><p class="small muted" id="pk"></p><button class="btn btn-primary" id="padd">Přidat</button>`);
+      const root = dialog(`<div class="dlg-head"><h2>${esc(fd.name)}</h2><button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div><p class="muted small">${nf(fd.kcal)} kcal · B ${nf(fd.p, 1)} · S ${nf(fd.c, 1)} · T ${nf(fd.f, 1)} g na 100 g</p><div class="field"><label for="pg">Množství (g)</label><input id="pg" type="number" min="1" max="3000" value="${fd.portion || 100}"></div><p class="small muted" id="pk"></p><button class="btn btn-primary" id="padd">Přidat</button>`);
       const upd = () => ($('#pk', root).textContent = nf((fd.kcal * (+$('#pg', root).value || 0)) / 100) + ' kcal');
       upd(); $('#pg', root).addEventListener('input', upd);
       $('#padd', root).addEventListener('click', () => { const g = +$('#pg', root).value; if (!(g > 0 && g <= 3000)) return; closeDlg(); addEntry(fd, g); });
