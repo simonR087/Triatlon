@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triatlonový plán na míru</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,@favicon.png">
+<link rel="apple-touch-icon" href="data:image/png;base64,@apple-touch-icon.png">
+<meta name="theme-color" content="#0f766e">
+<meta name="claude:search" content="Česká webová aplikace, která podle krátkého dotazníku sestaví triatlonový tréninkový plán týden po týdnu, od sprintu přes olympijskou a střední trať po dlouhý triatlon. Plavání, kolo a běh se zónami, brick tréninky, ladění formy a pro pokročilé dvoufázové dny. Má odhad závodního času, záložku pro sledování jídla a bike fitting z videa z trenažéru s barevnými body na kloubech.">
+<style>/*@STYLE*/</style>
+</head>
+<body>
+<div class="demo-bar no-print"><div class="wrap"><b>Zkušební verze</b><span>vše se ukládá jen v tomto prohlížeči, nic se nikam neodesílá</span></div></div>
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="#uvod" aria-label="Triatlonový plán – úvod"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f766e"/><path d="M5 11c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0 4.4-1.6 6.6 0" fill="none" stroke="#8fd3ff" stroke-width="2.2" stroke-linecap="round"/><circle cx="10.5" cy="21.5" r="4" fill="none" stroke="#ffd2a8" stroke-width="2.2"/><circle cx="21.5" cy="21.5" r="4" fill="none" stroke="#ffd2a8" stroke-width="2.2"/><path d="M10.5 21.5l5-5h3l3 5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span>Triatlonový plán</span></a>
+    <nav class="nav" aria-label="Hlavní navigace">
+      <a class="navl" href="#plan" data-need-plan hidden>Můj plán</a>
+      <a class="navl" href="#zony" data-need-plan hidden>Zóny</a>
+      <a class="navl" href="#jidlo">Jídlo</a>
+      <a class="navl" href="#fit">Fitting</a>
+      <a class="btn btn-primary btn-sm" href="#dotaznik" id="nav-cta">Vytvořit plán</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+
+<!-- ============ landing ============ -->
+<div id="v-uvod" hidden>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="chip">Plavání · kolo · běh · česky</p>
+      <h1>Triatlonový plán na míru od sprintu po dlouhou trať</h1>
+      <p class="lead">Odpovíš na pár otázek a dostaneš plán týden po týdnu – plavání, kolo i běh se zónami, brick tréninky a laděním formy na den závodu.</p>
+      <ul class="hero-points">
+        <li>Sprint, olympijský, střední i dlouhý triatlon</li>
+        <li>Plán počítaný zpětně od data závodu, s odlehčovacími týdny</li>
+        <li>Bez závodu? Trénuj po blocích na 4–12 týdnů, které na sebe navazují</li>
+        <li>Dvoufázové dny pro pokročilé – s pravidly pro regeneraci</li>
+        <li>Odhad závodního času, rozložení sil a jídlo na trati</li>
+        <li>Přepočet po nemoci nebo vynechaném týdnu</li>
+      </ul>
+      <div class="row">
+        <a class="btn btn-primary btn-lg" href="#dotaznik">Vytvořit plán</a>
+        <a class="btn btn-ghost btn-lg" href="#plan" data-need-plan hidden>Pokračovat v plánu</a>
+      </div>
+      <p class="small muted" style="margin-top:12px">Bez registrace · bez cookies · plán se ukládá jen v tvém prohlížeči</p>
+    </div>
+    <div class="preview" aria-label="Ukázka tréninkového týdne">
+      <div class="row between"><strong id="pv-title">Ukázkový týden</strong><span class="chip" id="pv-chip"></span></div>
+      <div id="pv-week"></div>
+      <p class="small muted" style="margin:10px 0 0" id="pv-note">Skutečný výstup algoritmu.</p>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <h2>Čtyři tratě, jeden postup</h2>
+    <p class="muted">Poměr disciplín v závodě – podle něj se dělí i čas v plánu.</p>
+    <div class="grid-2 dist-cards" id="dist-cards" style="margin-top:16px"></div>
+  </div>
+</section>
+<section class="section section-alt">
+  <div class="wrap">
+    <h2>Co v plánu najdeš</h2>
+    <div class="grid-4" style="margin-top:16px">
+      <div class="card"><h3>Zóny pro každý sport</h3><p class="muted">Plavecké tempo z testu CSS, watty z FTP, běžecká tempa z posledního závodu a tepové zóny. Bez testu jedeš podle pocitu, testy máš v prvních týdnech.</p></div>
+      <div class="card"><h3>Brick tréninky</h3><p class="muted">Běh hned po kole – nohy si zvyknou na přechod. Ve specifické přípravě se závodním tempem a nacvičeným pitím a jídlem.</p></div>
+      <div class="card"><h3>Dvoufázové dny</h3><p class="muted">Jen pro pokročilé: ráno klíčový trénink, odpoledne krátká lehká fáze jiného sportu. Před dlouhým tréninkem nejvýš lehké plavání, dva dny po sobě jen při 15+ hodinách týdně.</p></div>
+      <div class="card"><h3>Bezpečný nárůst</h3><p class="muted">Objem roste nejvýš asi o 10 % týdně, dlouhé tréninky navazují na to, co už zvládáš. Když je do závodu málo času, plán řekne pravdu a navrhne jiný termín nebo kratší trať.</p></div>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap-narrow">
+    <h2>Časté otázky</h2>
+    <details class="faq"><summary>Pro koho je plán určený?</summary><div>Pro dospělé rekreační triatlonisty – od prvního sprintu po dlouhý triatlon. Úroveň určíme z tvých zkušeností a toho, kolik teď trénuješ. Dva lidé se stejným závodem dostanou jiný plán.</div></details>
+    <details class="faq"><summary>Je to AI?</summary><div>Ne. Plán počítá pevný algoritmus z obecně uznávaných tréninkových principů: zóny z tvých testů, periodizace (základ → rozvoj → specifická příprava → ladění formy), pozvolný nárůst objemu a odlehčovací týdny. Stejné zadání dá vždy stejný plán.</div></details>
+    <details class="faq"><summary>Co jsou dvoufázové tréninky a kdy je dostanu?</summary><div>Dva tréninky v jeden den s pauzou aspoň 6 hodin. Plán je zapne jen pokročilým, kteří o ně požádají a mají na ně čas. Druhá fáze je vždy lehká, krátká a jiného sportu; den poté nečeká žádná intenzita na kole ani v běhu a den před dlouhým tréninkem může být druhou fází jen lehké plavání. Dva dvoufázové dny po sobě (nikdy tři) plán dá jen při objemu 15+ hodin týdně, víc po sobě jen pokročilým s 20+ hodinami.</div></details>
+    <details class="faq"><summary>Co když onemocním nebo nestíhám?</summary><div>V záložce Úpravy zadáš nemoc nebo vynechaný týden. Plán po pauze začne lehčeji a během pár týdnů se vrátí, kde jsi byl(a). Intenzita se vrací až po lehkém týdnu.</div></details>
+    <details class="faq"><summary>Kde se ukládají moje data?</summary><div>Jen v tomto prohlížeči (localStorage). Nepoužíváme cookies ani analytické nástroje. Zálohu si můžeš stáhnout nebo zkopírovat v Úpravách.</div></details>
+    <details class="faq"><summary>Nahradí plán trenéra nebo lékaře?</summary><div>Ne. Plán je obecné tréninkové doporučení. Pokud máš zdravotní potíže, poraď se před začátkem s lékařem. Při bolesti na hrudi, závrati nebo neobvyklé dušnosti trénink okamžitě přeruš.</div></details>
+  </div>
+</section>
+</div>
+
+<!-- ============ questionnaire ============ -->
+<div id="v-dotaznik" hidden>
+<section class="section" style="padding-top:28px">
+ <div class="wrap-narrow">
+  <form id="wiz" novalidate>
+   <div class="progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+   <fieldset class="card step" data-step="1">
+    <div class="step-title"><h1 style="font-size:1.6rem">Nejdřív bezpečnost</h1><span class="muted">1 / 5</span></div>
+    <p class="muted">Odpovědi zůstávají jen v tvém prohlížeči.</p>
+    <div class="field-row">
+     <div class="field"><label for="age">Věk</label><select id="age" name="age"><option value="18-39">18–39</option><option value="40-49">40–49</option><option value="50-59">50–59</option><option value="60+">60 a víc</option><option value="u18">méně než 18</option></select></div>
+     <div class="field"><label for="sex">Pohlaví <span class="hint">(pro odhad energie v záložce Jídlo)</span></label><select id="sex" name="sex"><option value="m">muž</option><option value="f">žena</option></select></div>
+    </div>
+    <div class="callout callout-info" id="u18" hidden><p><strong>Plán je určený dospělým.</strong> Mladým triatlonistům doporučujeme oddíl a trenéra, který zohlední růst a vývoj.</p></div>
+    <div class="field" id="health-q">
+     <div class="row between"><span class="lbl" style="margin:0">Zdravotní otázky</span><button type="button" class="btn btn-ghost btn-sm" id="all-no">Na všechno „ne“</button></div>
+     <div id="hq"></div>
+    </div>
+    <div class="field"><span class="lbl">Zranění</span>
+     <div class="options">
+      <label class="opt"><input type="radio" name="injury" value="none" checked><span>Bez potíží<small>Nic mě nebolí</small></span></label>
+      <label class="opt"><input type="radio" name="injury" value="past"><span>V posledním roce<small>Už je doléčené</small></span></label>
+      <label class="opt"><input type="radio" name="injury" value="current"><span>Teď mě něco bolí<small>Nebo se léčím</small></span></label>
+     </div>
+    </div>
+    <div class="callout callout-warn" id="health-warn" hidden>
+     <p><strong>Doporučujeme konzultaci s lékařem.</strong> Na některou otázku jsi odpověděl(a) „ano“ nebo tě něco bolí. Před začátkem pravidelného tréninku se poraď s lékařem (případně fyzioterapeutem). Plán nastavíme opatrněji.</p>
+     <label class="check"><input type="checkbox" id="health-ack"><span>Rozumím a před začátkem tréninku se poradím s lékařem.</span></label>
+    </div>
+    <div class="error" data-error="1"></div>
+   </fieldset>
+
+   <fieldset class="card step" data-step="2" hidden>
+    <div class="step-title"><h2>Jak trénuješ teď</h2><span class="muted">2 / 5</span></div>
+    <div class="field"><span class="lbl">Zkušenost s triatlonem</span>
+     <div class="options">
+      <label class="opt"><input type="radio" name="triExp" value="none" checked><span>Žádná<small>První triatlon</small></span></label>
+      <label class="opt"><input type="radio" name="triExp" value="1"><span>1 sezóna</span></label>
+      <label class="opt"><input type="radio" name="triExp" value="2-4"><span>2–4 sezóny</span></label>
+      <label class="opt"><input type="radio" name="triExp" value="5+"><span>5 a víc</span></label>
+     </div>
+    </div>
+    <div class="field"><span class="lbl">Kolik uplaveš kraulem v kuse?</span>
+     <div class="options">
+      <label class="opt"><input type="radio" name="swimSkill" value="none"><span>Kraul neumím<small>nebo jen pár bazénů</small></span></label>
+      <label class="opt"><input type="radio" name="swimSkill" value="lt400" checked><span>Do 400 m</span></label>
+      <label class="opt"><input type="radio" name="swimSkill" value="400-1500"><span>400–1500 m</span></label>
+      <label class="opt"><input type="radio" name="swimSkill" value="1500+"><span>Víc než 1500 m</span></label>
+     </div>
+    </div>
+    <p class="muted small">Průměr za poslední 4 týdny. Nevíš přesně? Stačí odhad.</p>
+    <div class="field-row">
+     <div class="field"><label for="swimKm">Plavání <span class="hint">km týdně</span></label><input type="number" id="swimKm" min="0" max="40" step="0.5" inputmode="decimal" placeholder="např. 3"></div>
+     <div class="field"><label for="bikeH">Kolo <span class="hint">hodin týdně</span></label><input type="number" id="bikeH" min="0" max="30" step="0.5" inputmode="decimal" placeholder="např. 3"></div>
+     <div class="field"><label for="runKm">Běh <span class="hint">km týdně</span></label><input type="number" id="runKm" min="0" max="200" step="1" inputmode="decimal" placeholder="např. 20"></div>
+    </div>
+    <div class="field" style="max-width:340px"><label for="currentH">Kolik hodin týdně teď trénuješ celkem? <span class="hint">nepovinné, hodí se hlavně pokročilým</span></label><input type="number" id="currentH" min="0" max="35" step="0.5" inputmode="decimal" placeholder="např. 12"><p class="small muted" style="margin:4px 0 0">Plán začne zhruba na této hodnotě. Číslo musí sedět s objemy výše (může být o něco vyšší kvůli posilovně apod.).</p></div>
+    <p class="lbl" style="margin-top:4px">Nejdelší trénink za poslední měsíc</p>
+    <div class="field-row">
+     <div class="field"><label for="longSwimM">Plavání <span class="hint">metrů</span></label><input type="number" id="longSwimM" min="0" max="10000" step="100" inputmode="numeric" placeholder="např. 1500"></div>
+     <div class="field"><label for="longRideH">Kolo <span class="hint">hodin</span></label><input type="number" id="longRideH" min="0" max="10" step="0.25" inputmode="decimal" placeholder="např. 2"></div>
+     <div class="field"><label for="longRunKm">Běh <span class="hint">km</span></label><input type="number" id="longRunKm" min="0" max="50" step="0.5" inputmode="decimal" placeholder="např. 12"></div>
+    </div>
+    <div class="error" data-error="2"></div>
+   </fieldset>
+
+   <fieldset class="card step" data-step="3" hidden>
+    <div class="step-title"><h2>Tvoje výkonnost</h2><span class="muted">3 / 5</span></div>
+    <p class="muted">Z výsledků spočítáme tempa a watty. Co nevíš, vynech – plán pojede podle pocitu a v prvních týdnech dostaneš krátké testy.</p>
+    <h3>Plavání</h3>
+    <div class="field-row">
+     <div class="field"><label for="t400">400 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t400" placeholder="např. 7:20" inputmode="numeric" autocomplete="off"></div>
+     <div class="field"><label for="t200">200 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t200" placeholder="např. 3:30" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <h3>Kolo</h3>
+    <div class="field-row">
+     <div class="field"><label for="ftp">FTP <span class="hint">(watty, volitelné)</span></label><input type="number" id="ftp" min="60" max="500" placeholder="např. 220"></div>
+     <div class="field"><span class="lbl">Máš wattmetr nebo chytrý trenažer?</span><span class="seg"><label><input type="radio" name="power" value="1"><span>Ano</span></label><label><input type="radio" name="power" value="0" checked><span>Ne</span></label></span></div>
+    </div>
+    <h3>Běh</h3>
+    <div class="field-row">
+     <div class="field"><label for="runDist">Poslední závod nebo test</label><select id="runDist"><option value="">nemám</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5">půlmaraton</option><option value="42195">maraton</option></select></div>
+     <div class="field"><label for="runTime">Čas <span class="hint">(mm:ss nebo h:mm:ss)</span></label><input type="text" id="runTime" placeholder="např. 49:30" inputmode="numeric" autocomplete="off"></div>
+     <div class="field"><label for="runAgo">Kdy to bylo?</label><select id="runAgo"><option value="0">poslední měsíc</option><option value="3">před 2–4 měsíci</option><option value="6">před 5–8 měsíci</option><option value="10">před 9–12 měsíci</option></select></div>
+    </div>
+    <h3>Tep a hmotnost <span class="hint">(volitelné, zpřesní zóny a vyhodnocení tréninků)</span></h3><div>
+     <div class="field-row">
+      <div class="field"><label for="maxHr">Maximální tep <span class="hint">(změřený)</span></label><input type="number" id="maxHr" min="120" max="230" placeholder="např. 186"></div>
+      <div class="field"><label for="lthr">Prahový tep při běhu</label><input type="number" id="lthr" min="100" max="215" placeholder="např. 168"></div>
+      <div class="field"><label for="weightKg">Hmotnost <span class="hint">kg</span></label><input type="number" id="weightKg" min="35" max="180" step="0.5" placeholder="např. 75"></div>
+     </div>
+    </div>
+    <details id="lab-det" style="margin-top:12px"><summary><strong>Mám výsledky z laboratoře</strong> <span class="hint">(laktátové prahy, spiroergometrie)</span></summary><div id="lab-wiz" style="margin-top:10px"></div></details>
+    <div class="estimate callout callout-info" id="perf-est" hidden style="margin-top:14px"></div>
+    <div class="error" data-error="3"></div>
+   </fieldset>
+
+   <fieldset class="card step" data-step="4" hidden>
+    <div class="step-title"><h2>Tvůj cíl</h2><span class="muted">4 / 5</span></div>
+    <div class="field"><span class="lbl">Na co trénuješ?</span><div class="seg" role="radiogroup" aria-label="Na co trénuješ" style="max-width:520px">
+     <label><input type="radio" name="mode" value="race" checked><span>Na konkrétní závod</span></label>
+     <label><input type="radio" name="mode" value="open"><span>Chci se jen zlepšovat</span></label></div></div>
+    <p class="small muted" id="open-note" hidden style="margin-top:-6px">Plán vytvoříme po blocích. Každý blok začne na tom, co teď zvládáš, a mírně přidá. V posledním, lehčím týdnu bloku si uděláš testy a pak jedním tlačítkem navážeš dalším blokem, který vyjde z výsledků a z toho, jak se ti trénovalo.</p>
+    <div class="field"><span class="lbl" id="dist-lbl">Trať</span><div class="options" id="dist-opts"></div></div>
+    <div class="field" id="block-field" hidden style="max-width:340px"><label for="blockWeeks">Délka bloku</label><select id="blockWeeks"><option value="4">4 týdny (měsíc)</option><option value="8" selected>8 týdnů</option><option value="12">12 týdnů (3 měsíce)</option></select></div>
+    <div class="field-row" data-race-only>
+     <div class="field"><label for="raceDate">Datum závodu</label><input type="date" id="raceDate"></div>
+     <div class="field"><label for="raceName">Název <span class="hint">(volitelné)</span></label><input type="text" id="raceName" maxlength="60" autocomplete="off"></div>
+    </div>
+    <div class="row" style="margin:-8px 0 14px" data-race-only><button type="button" class="linkbtn" id="suggest-date">Nemám termín – navrhni datum</button></div>
+    <div class="field-row">
+     <div class="field"><label for="startDate">Začátek plánu</label><select id="startDate"></select></div>
+     <div class="field"><label for="course">Trať kola</label><select id="course"><option value="flat">rovinatá</option><option value="rolling" selected>zvlněná</option><option value="hilly">kopcovitá</option></select></div>
+     <div class="field" data-race-only><label for="targetTime">Cílový čas <span class="hint">(volitelné, h:mm:ss)</span></label><input type="text" id="targetTime" autocomplete="off" inputmode="numeric" placeholder="např. 5:45:00"></div>
+    </div>
+    <div class="callout callout-info" id="timeline" hidden></div>
+    <div class="error" data-error="4"></div>
+   </fieldset>
+
+   <fieldset class="card step" data-step="5" hidden>
+    <div class="step-title"><h2>Tvůj týden</h2><span class="muted">5 / 5</span></div>
+    <div class="field"><span class="lbl">Kdy můžeš trénovat? <span class="hint">(vyber všechny možné dny, plán z nich nechá aspoň jeden volný)</span></span><div class="days7" data-days="days"></div></div>
+    <div class="field-row">
+     <div class="field"><label for="longBikeDay">Den pro dlouhé kolo</label><select id="longBikeDay"></select></div>
+     <div class="field"><label for="longRunDay">Den pro dlouhý běh</label><select id="longRunDay"></select></div>
+     <div class="field"><label for="hoursMax">Kolik hodin týdně max.?</label><select id="hoursMax"></select></div>
+    </div>
+    <div class="field"><span class="lbl">Kdy máš přístup do bazénu? <span class="hint">(nevybereš-li nic, kdykoli)</span></span><div class="days7" data-days="poolDays"></div></div>
+    <label class="check"><input type="checkbox" id="trainer"><span>Mám trenažer (v zimě jezdím doma)</span></label>
+    <div class="field" style="margin-top:12px"><label for="strengthN">Posilování <span class="hint">(cviky a váhu doporučí plán, ke každému cviku je obrázek)</span></label>
+     <select id="strengthN"><option value="0">Nechci</option><option value="1">1× týdně</option><option value="2" selected>2× týdně</option></select></div>
+    <div class="field-row" id="str-more">
+     <div class="field"><label for="strEquip">Na co máš vybavení?</label><select id="strEquip"><option value="none">Jen vlastní váha</option><option value="bands">Odporové gumy</option><option value="dumbbells">Jednoručky nebo kettlebell</option><option value="gym">Posilovna</option></select></div>
+     <div class="field"><label for="strExp">Zkušenost s posilováním</label><select id="strExp"><option value="new">Začínám</option><option value="some">Občas posiluju</option><option value="regular">Posiluju pravidelně</option></select></div>
+    </div>
+    <div class="card" style="margin-top:12px;box-shadow:none;background:var(--soft)">
+     <label class="check"><input type="checkbox" id="doubles"><span><strong>Dvoufázové dny</strong> – dva tréninky v jeden den<br><span class="hint">Jen pro pokročilé (2+ sezóny a aspoň 7 h tréninku týdně). Plán je přidá, jen když dává smysl.</span></span></label>
+     <div class="field" id="dbl-days" hidden style="margin:10px 0 0"><span class="lbl">Ve které dny zvládneš ráno i odpoledne?</span><div class="days7" data-days="doubleDays"></div></div>
+     <p class="small muted" id="dbl-note" style="margin:8px 0 0"></p>
+    </div>
+    <div class="callout" id="sum" hidden style="margin-top:14px"></div>
+    <div class="error" data-error="5"></div>
+   </fieldset>
+
+   <div class="wiz-nav">
+    <button type="button" class="btn btn-ghost" id="w-back" hidden>Zpět</button>
+    <span></span>
+    <button type="submit" class="btn btn-primary" id="w-next">Pokračovat</button>
+   </div>
+  </form>
+ </div>
+</section>
+</div>
+
+<!-- ============ app ============ -->
+<div id="v-app" hidden>
+ <div class="wrap">
+  <nav class="tabs" aria-label="Plán" id="tabs">
+   <a href="#plan">Týden</a><a href="#prehled">Celý plán</a><a href="#zony">Zóny</a><a href="#zavod">Závod</a><a href="#upravy">Úpravy</a><a href="#jidlo">Jídlo</a><a href="#fit">Fitting</a>
+  </nav>
+  <div id="app-body"></div>
+ </div>
+</div>
+
+</main>
+<footer class="site-footer">
+ <div class="wrap">
+  <p><strong>Triatlonový plán na míru</strong> – zkušební verze. Plán je obecné tréninkové doporučení, nikoli lékařská rada. Před začátkem tréninku, zvlášť máš-li zdravotní potíže, se poraď s lékařem. Při bolesti, závrati nebo dušnosti trénink přeruš. Plavání na otevřené vodě nikdy samo a vždy s bójkou.</p>
+  <p class="small">Data se ukládají jen v tomto prohlížeči. Bez cookies, bez registrace, bez analytiky.</p>
+ </div>
+</footer>
+<div id="dlg-root"></div>
+<script>/*@SCRIPT*/</script>
+</body>
+</html>
