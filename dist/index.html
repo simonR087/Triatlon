@@ -1180,8 +1180,8 @@ svg.exfig rect.bench { fill: currentColor; opacity: .18; stroke: none; }
     <p class="muted">Co nevíš, vynech. Plán pojede podle pocitu a v prvních týdnech dostaneš krátké testy.</p>
     <h3>Plavání</h3>
     <div class="field-row">
-     <div class="field"><label for="t400">400 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t400" placeholder="např. 7:20" inputmode="numeric" autocomplete="off"></div>
-     <div class="field"><label for="t200">200 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t200" placeholder="např. 3:30" inputmode="numeric" autocomplete="off"></div>
+     <div class="field"><label for="t400">400 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t400" data-time placeholder="např. 7:20" inputmode="numeric" autocomplete="off"></div>
+     <div class="field"><label for="t200">200 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t200" data-time placeholder="např. 3:30" inputmode="numeric" autocomplete="off"></div>
     </div>
     <h3>Kolo</h3>
     <div class="field-row">
@@ -1191,7 +1191,7 @@ svg.exfig rect.bench { fill: currentColor; opacity: .18; stroke: none; }
     <h3>Běh</h3>
     <div class="field-row">
      <div class="field"><label for="runDist">Poslední závod nebo test</label><select id="runDist"><option value="">nemám</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5">půlmaraton</option><option value="42195">maraton</option></select></div>
-     <div class="field"><label for="runTime">Čas <span class="hint">(mm:ss nebo h:mm:ss)</span></label><input type="text" id="runTime" placeholder="např. 49:30" inputmode="numeric" autocomplete="off"></div>
+     <div class="field"><label for="runTime">Čas <span class="hint">(mm:ss nebo h:mm:ss)</span></label><input type="text" id="runTime" data-time placeholder="např. 49:30" inputmode="numeric" autocomplete="off"></div>
      <div class="field"><label for="runAgo">Kdy to bylo?</label><select id="runAgo"><option value="0">poslední měsíc</option><option value="3">před 2–4 měsíci</option><option value="6">před 5–8 měsíci</option><option value="10">před 9–12 měsíci</option></select></div>
     </div>
     <h3>Tep a hmotnost <span class="hint">(volitelné)</span></h3><div>
@@ -1222,7 +1222,7 @@ svg.exfig rect.bench { fill: currentColor; opacity: .18; stroke: none; }
     <div class="field-row">
      <div class="field"><label for="startDate">Začátek plánu</label><select id="startDate"></select></div>
      <div class="field"><label for="course">Trať kola</label><select id="course"><option value="flat">rovinatá</option><option value="rolling" selected>zvlněná</option><option value="hilly">kopcovitá</option></select></div>
-     <div class="field" data-race-only><label for="targetTime">Cílový čas <span class="hint">(volitelné, h:mm:ss)</span></label><input type="text" id="targetTime" autocomplete="off" inputmode="numeric" placeholder="např. 5:45:00"></div>
+     <div class="field" data-race-only><label for="targetTime">Cílový čas <span class="hint">(volitelné, h:mm:ss)</span></label><input type="text" id="targetTime" data-time autocomplete="off" inputmode="numeric" placeholder="např. 5:45:00"></div>
     </div>
     <div class="callout callout-info" id="timeline" hidden></div>
     <div class="error" data-error="4"></div>
@@ -4038,6 +4038,21 @@ const NF = [
     return id ? cover(id, inner, 'tab-cover') : `<div class="tab-h">${inner}</div>`;
   }
 
+  // Time fields (mm:ss, h:mm:ss): a phone's number pad has no colon, so the colons are put in as you
+  // type the digits ("720" -> "7:20", "14930" -> "1:49:30"); a dot, comma or space works too.
+  function fmtTime(v) {
+    const d = v.replace(/\D/g, '').replace(/^0+(?=\d{3})/, '').slice(0, 6);
+    if (d.length < 3) return d;
+    return d.length <= 4 ? d.slice(0, -2) + ':' + d.slice(-2) : d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
+  }
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || !el.hasAttribute('data-time')) return;
+    if (e.inputType && e.inputType.startsWith('delete')) return; // backspace stays as typed
+    const f = fmtTime(el.value);
+    if (f !== el.value) el.value = f;
+  });
+
   let S = store.get(KEY);
   if (!S || typeof S !== 'object' || !S.profile) S = null;
   let PLAN = null, curWeek = null;
@@ -4226,7 +4241,7 @@ const NF = [
     ['bikeLt2Hr', 'Kolo – tep na LT2', 'number', 'např. 165'], ['bikeLt2W', 'Kolo – výkon na LT2 (W)', 'number', 'např. 260']];
   function labHtml(pfx, lab) {
     lab = lab || {};
-    return `<div class="lab-grid">${LAB_F.map(([k, l, t, ph]) => `<div class="field"><label for="${pfx}${k}">${l}</label><input id="${pfx}${k}" data-lab="${k}" type="${t}" ${t === 'text' ? 'inputmode="numeric"' : 'min="40" max="600"'} placeholder="${ph}" value="${esc(lab[k] || '')}"></div>`).join('')}</div>
+    return `<div class="lab-grid">${LAB_F.map(([k, l, t, ph]) => `<div class="field"><label for="${pfx}${k}">${l}</label><input id="${pfx}${k}" data-lab="${k}" type="${t}" ${t === 'text' ? 'inputmode="numeric" data-time' : 'min="40" max="600"'} placeholder="${ph}" value="${esc(lab[k] || '')}"></div>`).join('')}</div>
       <p class="small muted">Stačí vyplnit, co z protokolu máš. LT1 bývá v protokolu jako aerobní práh (kolem 2 mmol/l laktátu), LT2 jako anaerobní práh (kolem 4 mmol/l). Výkon na LT2 nahradí FTP, tempo na LT2 prahové tempo běhu a z tepů se spočítají tepové zóny pro každý sport zvlášť.</p>`;
   }
   function labRead(root) {
@@ -4812,7 +4827,7 @@ const NF = [
     const r = st.res || {}, sp = resSport(s);
     const v = (x) => (x == null ? '' : esc(x));
     const distL = sp === 'swim' ? 'Vzdálenost (m)' : 'Vzdálenost (km)';
-    const speedField = sp === 'run' ? `<div class="field"><label for="r-pace">Průměrné tempo <span class="hint">(min/km)</span></label><input id="r-pace" type="text" inputmode="numeric" placeholder="5:30" value="${r.pace ? F.mmss(r.pace) : ''}"></div>`
+    const speedField = sp === 'run' ? `<div class="field"><label for="r-pace">Průměrné tempo <span class="hint">(min/km)</span></label><input id="r-pace" type="text" inputmode="numeric" data-time placeholder="5:30" value="${r.pace ? F.mmss(r.pace) : ''}"></div>`
       : sp === 'bike' ? `<div class="field"><label for="r-w">Průměrný výkon <span class="hint">(W, když máš)</span></label><input id="r-w" type="number" min="30" max="700" value="${v(r.watts)}"></div>`
       : '';
     const seg = (name, L, cur) => `<div class="resseg" role="group">${Object.entries(L).map(([k, l]) => `<button type="button" class="chipbtn" data-${name}="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
@@ -5170,7 +5185,7 @@ const NF = [
     if (!hit) return;
     const { s } = hit, st = status(s) || {};
     const past = s.date <= todayStr();
-    const testForm = s.test === 'swim' ? `<div class="field-row"><div class="field"><label for="tr1">Čas 400 m</label><input id="tr1" type="text" placeholder="mm:ss"></div><div class="field"><label for="tr2">Čas 200 m</label><input id="tr2" type="text" placeholder="mm:ss"></div></div>`
+    const testForm = s.test === 'swim' ? `<div class="field-row"><div class="field"><label for="tr1">Čas 400 m</label><input id="tr1" type="text" inputmode="numeric" data-time placeholder="mm:ss"></div><div class="field"><label for="tr2">Čas 200 m</label><input id="tr2" type="text" inputmode="numeric" data-time placeholder="mm:ss"></div></div>`
       : s.test === 'bike' ? `<div class="field-row"><div class="field"><label for="tr1">Průměrný výkon za 20 min (W)</label><input id="tr1" type="number" min="60" max="600"></div></div>`
       : s.test === 'run' ? `<div class="field-row"><div class="field"><label for="tr1">Vzdálenost za 30 min (m)</label><input id="tr1" type="number" min="3000" max="12000"></div><div class="field"><label for="tr2">Průměrný tep posledních 20 min <span class="hint">(volitelné)</span></label><input id="tr2" type="number" min="100" max="215"></div></div>` : '';
     const ph = s.sport !== 'strength' ? sportPhoto(s.sport) : null;
@@ -5287,7 +5302,7 @@ const NF = [
       <section class="zcol">${zHead('swim', 'Plavání', pickPhoto('swim', 'hero'))}<div class="zcol-b">
         ${Z.swim.css ? `<div class="zbig">${F.mmss(Z.swim.css)}<small>/100 m</small></div><p class="cap zl">Prahové tempo (CSS)</p>` : '<p class="small muted zl">Zatím bez testu – plav podle pocitu (RPE). Test CSS máš v prvním týdnu.</p>'}
         <div class="scroll"><table class="zt"><thead><tr><th>Zóna</th><th>Tempo /100 m</th><th>RPE</th></tr></thead><tbody>${swimRows}</tbody></table></div>
-        <div class="ztest"><p class="cap">${ico('test', 'xs')}Nový test</p><div class="field-row"><div class="field"><label for="z400">400 m <span class="hint">mm:ss</span></label><input id="z400" type="text" placeholder="mm:ss" value="${esc(pr.css ? pr.css.t400 : '')}"></div><div class="field"><label for="z200">200 m <span class="hint">mm:ss</span></label><input id="z200" type="text" placeholder="mm:ss" value="${esc(pr.css ? pr.css.t200 : '')}"></div></div></div>
+        <div class="ztest"><p class="cap">${ico('test', 'xs')}Nový test</p><div class="field-row"><div class="field"><label for="z400">400 m <span class="hint">mm:ss</span></label><input id="z400" type="text" inputmode="numeric" data-time placeholder="mm:ss" value="${esc(pr.css ? pr.css.t400 : '')}"></div><div class="field"><label for="z200">200 m <span class="hint">mm:ss</span></label><input id="z200" type="text" inputmode="numeric" data-time placeholder="mm:ss" value="${esc(pr.css ? pr.css.t200 : '')}"></div></div></div>
       </div></section>
       <section class="zcol">${zHead('bike', 'Kolo', pickPhoto('aero', 'bike'))}<div class="zcol-b">
         ${Z.bike.ftp ? `<div class="zbig">${Z.bike.ftp}<small>W</small>${pr.weightKg ? ` ${F.num(Z.bike.ftp / pr.weightKg, 1)}<small>W/kg</small>` : ''}</div><p class="cap zl">FTP${pr.lab && pr.lab.bikeLt2W ? ' – z laboratoře (výkon na LT2)' : ''}</p>` : '<p class="small muted zl">Bez FTP jezdi podle tepu nebo pocitu.</p>'}

@@ -185,8 +185,8 @@
     <p class="muted">Co nevíš, vynech. Plán pojede podle pocitu a v prvních týdnech dostaneš krátké testy.</p>
     <h3>Plavání</h3>
     <div class="field-row">
-     <div class="field"><label for="t400">400 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t400" placeholder="např. 7:20" inputmode="numeric" autocomplete="off"></div>
-     <div class="field"><label for="t200">200 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t200" placeholder="např. 3:30" inputmode="numeric" autocomplete="off"></div>
+     <div class="field"><label for="t400">400 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t400" data-time placeholder="např. 7:20" inputmode="numeric" autocomplete="off"></div>
+     <div class="field"><label for="t200">200 m na maximum <span class="hint">(mm:ss)</span></label><input type="text" id="t200" data-time placeholder="např. 3:30" inputmode="numeric" autocomplete="off"></div>
     </div>
     <h3>Kolo</h3>
     <div class="field-row">
@@ -196,7 +196,7 @@
     <h3>Běh</h3>
     <div class="field-row">
      <div class="field"><label for="runDist">Poslední závod nebo test</label><select id="runDist"><option value="">nemám</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5">půlmaraton</option><option value="42195">maraton</option></select></div>
-     <div class="field"><label for="runTime">Čas <span class="hint">(mm:ss nebo h:mm:ss)</span></label><input type="text" id="runTime" placeholder="např. 49:30" inputmode="numeric" autocomplete="off"></div>
+     <div class="field"><label for="runTime">Čas <span class="hint">(mm:ss nebo h:mm:ss)</span></label><input type="text" id="runTime" data-time placeholder="např. 49:30" inputmode="numeric" autocomplete="off"></div>
      <div class="field"><label for="runAgo">Kdy to bylo?</label><select id="runAgo"><option value="0">poslední měsíc</option><option value="3">před 2–4 měsíci</option><option value="6">před 5–8 měsíci</option><option value="10">před 9–12 měsíci</option></select></div>
     </div>
     <h3>Tep a hmotnost <span class="hint">(volitelné)</span></h3><div>
@@ -227,7 +227,7 @@
     <div class="field-row">
      <div class="field"><label for="startDate">Začátek plánu</label><select id="startDate"></select></div>
      <div class="field"><label for="course">Trať kola</label><select id="course"><option value="flat">rovinatá</option><option value="rolling" selected>zvlněná</option><option value="hilly">kopcovitá</option></select></div>
-     <div class="field" data-race-only><label for="targetTime">Cílový čas <span class="hint">(volitelné, h:mm:ss)</span></label><input type="text" id="targetTime" autocomplete="off" inputmode="numeric" placeholder="např. 5:45:00"></div>
+     <div class="field" data-race-only><label for="targetTime">Cílový čas <span class="hint">(volitelné, h:mm:ss)</span></label><input type="text" id="targetTime" data-time autocomplete="off" inputmode="numeric" placeholder="např. 5:45:00"></div>
     </div>
     <div class="callout callout-info" id="timeline" hidden></div>
     <div class="error" data-error="4"></div>

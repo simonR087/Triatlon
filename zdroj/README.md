@@ -102,6 +102,7 @@ jdou s tréninkem.
 | `testlib.js` | společné pomocné funkce testů v prohlížeči |
 | `e2e-redesign.js` | všechny obrazovky: světlý/tmavý režim, mobil/desktop, kontrast (i zkosených tlačítek), ikony, navigace (boční panel, dolní lišta, „Více“), dialogy, fotky (načtení, popis, licence, pohyb) |
 | `e2e-moves.js` | přesun, přeplánování, prohození, vrácení, kalendář, uložení |
+| `e2e-time.js` | časy na mobilu: číslice bez dvojtečky dají `7:20` / `1:49:30`, pole otevírají číselnou klávesnici |
 
 ## Build a testy
 
@@ -109,6 +110,7 @@ jdou s tréninkem.
 python3 zdroj/build.py      # → dist/index.html
 node zdroj/test-gen.js      # generátor beze změny
 node zdroj/e2e-redesign.js  # potřebuje Playwright s Chromiem
+node zdroj/e2e-time.js
 node zdroj/e2e-moves.js
 ```
 
