@@ -41,10 +41,18 @@ def figure(p, cls='photo drift', extra_style=''):
 
 
 def credit(p):
-    # CC licences: author, source, licence (linked) and that the photo was cropped and scaled
+    # CC licences: author, source, licence (linked) and that the photo was cropped and scaled;
+    # a generated picture says so and names the model and its licence instead of a photographer
     lic = f'<a href="{esc(p["license_url"])}" rel="noopener license" target="_blank">{esc(p["license"])}</a>' if p.get('license_url') else esc(p['license'])
+    if p.get('generated'):
+        return f'{esc(p["what"])}: vygenerováno lokálně modelem <a href="{esc(p["page"])}" rel="noopener" target="_blank">{esc(p["author"])}</a> ({lic})'
     return (f'{esc(p["what"])}: <a href="{esc(p["page"])}" rel="noopener" target="_blank">{esc(p["author"])}</a>, {lic}'
             + (', oříznuto a zmenšeno' if p.get('edited', True) else ''))
+
+
+def short_credit(p):
+    # the line under a photo
+    return 'Ilustrační obrázek, vygenerováno' if p.get('generated') else f'Foto: {p["author"]}, {p["license"]}'
 
 
 def build():
@@ -57,9 +65,13 @@ def build():
     # every photo is embedded once; the app copies it into the slots that use it (landing band, trio, tab heads)
     if P:
         page = page.replace('<!--@PHOTO-STORE-->', '<template id="photo-store">' + ''.join(
-            f'<div data-photo="{esc(p["id"])}" data-cap="{esc(p.get("caption", p["what"]))}" data-credit="{esc(p["author"])}, {esc(p["license"])}">'
+            f'<div data-photo="{esc(p["id"])}" data-cap="{esc(p.get("caption", p["what"]))}" data-credit="{esc(short_credit(p))}">'
             + figure(p, 'photo drift', p.get('style', '')) + '</div>' for p in P.values()) + '</template>', 1)
-        page = page.replace('<!--@PHOTO-CREDITS-->', '<p>Fotografie z Wikimedia Commons: ' + ' · '.join(credit(p) for p in P.values()) + '.</p>', 1)
+        real = [p for p in P.values() if not p.get('generated')]
+        made = [p for p in P.values() if p.get('generated')]
+        lines = (['Fotografie z Wikimedia Commons: ' + ' · '.join(credit(p) for p in real) + '.'] if real else []) + \
+                (['Ilustrační obrázky (nejsou to fotky ze skutečného závodu): ' + ' · '.join(credit(p) for p in made) + '.'] if made else [])
+        page = page.replace('<!--@PHOTO-CREDITS-->', ''.join(f'<p>{x}</p>' for x in lines), 1)
     for n in ASSETS:
         page = page.replace('@' + n, base64.b64encode(read(n, 'rb')).decode('ascii'))
     return page

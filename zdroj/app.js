@@ -34,7 +34,7 @@
   const photoEl = (id) => { const tpl = document.getElementById('photo-store'); return tpl ? tpl.content.querySelector(`[data-photo="${id}"]`) : null; };
   function photoFig(id, cls = 'tp-p') {
     const el = photoEl(id);
-    return el ? `<div class="${cls}">${el.innerHTML}<p class="photo-cap"><span><b>${esc(el.dataset.cap)}</b></span><span>Foto: ${esc(el.dataset.credit)}</span></p></div>` : '';
+    return el ? `<div class="${cls}">${el.innerHTML}<p class="photo-cap"><span><b>${esc(el.dataset.cap)}</b></span><span>${esc(el.dataset.credit)}</span></p></div>` : '';
   }
   // a tab without its own photo borrows a fitting one
   const PHOTO_FALLBACK = { fit: 'bike', race: 'hero' };

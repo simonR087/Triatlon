@@ -30,6 +30,8 @@ velká úzká čísla, papír a inkoust.
 - **Fotky:** pět skutečných fotografií s volnou licencí z Wikimedia Commons (CC BY-SA 3.0,
   CC BY 2.0, CC0) ve složce `photos/` jako WebP, oříznuté a zmenšené. Seznam
   `photos/photos.json` má u každé popis, autora, licenci, odkaz a ohnisko ořezu (`--fx`, `--fy`).
+  Položka s `"generated": true` je vygenerovaný obrázek: pod ním stojí „Ilustrační obrázek,
+  vygenerováno“ a v patičce je zvlášť mezi ilustracemi s názvem modelu a jeho licencí.
   Build každou vloží jednou a aplikace ji zkopíruje tam, kde je potřeba:
 
   | fotka | kde |
