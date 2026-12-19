@@ -1,4 +1,4 @@
-// Shared helpers for the browser tests (e2e-redesign.js, e2e-moves.js).
+// Shared helpers for the browser tests (e2e-redesign.js, e2e-moves.js, e2e-time.js, e2e-transfer.js).
 // Uses the Playwright that is installed globally; opens dist/index.html straight from disk.
 const path = require('path');
 const { pathToFileURL } = require('url');

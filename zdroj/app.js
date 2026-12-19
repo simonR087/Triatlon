@@ -16,6 +16,7 @@
   const { addD, dowOf, mondayOf, diffD } = G.date;
   const DOWS = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
   const DOWL = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'];
+  const todayOf = (iso) => { const d = new Date(iso); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   const dShort = (s) => { const [, m, d] = s.split('-').map(Number); return d + '. ' + m + '.'; };
   const dLong = (s) => { const [y, m, d] = s.split('-').map(Number); return d + '. ' + m + '. ' + y; };
   const SP = {
@@ -115,6 +116,7 @@
   const MORE_ROUTES = ['zavod', 'upravy', 'fit'];
   const raceLabel = () => (S && S.profile && S.profile.mode === 'open' ? 'Odhad výkonu' : 'Závod');
   function route() {
+    if (location.hash.startsWith('#prenos=')) xferFromHash();
     $$('a[href="#zavod"]').forEach((a) => { if (a.closest('.dlg')) return; const l = $('.tl', a); (l || a).textContent = raceLabel(); });
     let h = location.hash.slice(1);
     const known = ['uvod', 'dotaznik', ...APP_ROUTES];
@@ -155,7 +157,7 @@
     const h = location.hash.slice(1) || 'plan';
     const L = (S ? [['zavod', 'race', raceLabel()], ['fit', 'fit', 'Fitting'], ['upravy', 'adjust', 'Úpravy'], ['dotaznik', 'edit', 'Upravit odpovědi']] : [['dotaznik', 'plus', 'Vytvořit plán'], ['fit', 'fit', 'Fitting']]).concat([['uvod', 'home', 'Úvodní stránka']]);
     dialog(`<div class="dlg-head"><h2>Další</h2><button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div>
-      <nav class="more-list" aria-label="Další záložky">${L.map(([k, i, l]) => `<a href="#${k}" data-close${k === h ? ' aria-current="page"' : ''}>${ico(i)}${esc(l)}</a>`).join('')}</nav>`);
+      <nav class="more-list" aria-label="Další záložky">${L.map(([k, i, l]) => `<a href="#${k}" data-close${k === h ? ' aria-current="page"' : ''}>${ico(i)}${esc(l)}</a>`).join('')}<button type="button" data-close data-xf="${S || store.get(NKEY) || Object.keys(store.get(FKEY) || {}).length ? 'send' : 'load'}">${ico('xfer')}Přenos dat</button></nav>`);
   });
 
   // ---------- landing ----------
@@ -539,6 +541,7 @@
         </div>
       </section>
       ${isNow ? bibBox(t, todays) : ''}
+      ${syncNote()}
       ${warningsBox()}
       ${clashes.length ? `<div class="notes">${clashes.map((c) => `<div class="callout callout-warn"><p class="small">${esc(c)}</p></div>`).join('')}</div>` : ''}
       <div class="days">${[0, 1, 2, 3, 4, 5, 6].map((d) => {
@@ -1424,9 +1427,9 @@
     <section class="set-group"><h2>${ico('cal', 'xs')}Plán a data</h2><div class="grid-2">
       <div class="card"><h3>Změnit zadání</h3><p class="muted small">Jiné dny, víc nebo míň času, jiný závod. Odškrtnuté tréninky zůstanou, pokud se nemění začátek plánu. Ruční přesuny se zruší.</p><a class="btn btn-ghost" href="#dotaznik">${ico('edit', 'xs')}Upravit odpovědi</a></div>
       <div class="card"><h3>Kalendář</h3><p class="muted small">Tréninky jako celodenní události (.ics) pro Google, Apple i Outlook kalendář.</p><div class="row"><button class="btn btn-ghost" id="ics-dl" hidden>${ico('down', 'xs')}Stáhnout .ics</button><button class="btn btn-ghost" id="ics-copy">${ico('copy', 'xs')}Kopírovat .ics</button></div></div>
-      <div class="card"><h3>Záloha</h3><p class="muted small">Plán, odškrtnuté tréninky i jídelníček. Hodí se pro přenos do jiného prohlížeče.</p>
-        <div class="row"><button class="btn btn-ghost" id="bk-dl" hidden>${ico('down', 'xs')}Stáhnout zálohu</button><button class="btn btn-ghost" id="bk-copy">${ico('copy', 'xs')}Kopírovat zálohu</button></div>
-        <details style="margin-top:10px"><summary>Obnovit ze zálohy</summary><textarea id="bk-in" rows="4" style="margin-top:8px" placeholder="Vlož text zálohy"></textarea><button class="btn btn-ghost btn-sm" id="bk-load" style="margin-top:8px">Obnovit</button><p class="error" id="bk-err"></p></details></div>
+      <div class="card"><h3>Přenos a záloha</h3><p class="muted small">Plán, tréninky, jídlo i fitting na jiné zařízení. Bez účtu.</p>
+        <div class="row"><button class="btn btn-ghost" data-xf="send">${ico('xfer', 'xs')}Přenést na jiné zařízení</button><button class="btn btn-ghost" data-xf="load">${ico('in', 'xs')}Načíst z jiného</button></div>
+        <p class="small muted" id="xf-last" style="margin-top:10px">${(store.get(SKEY) || {}).at ? 'Naposledy přeneseno ' + dShort(todayOf(store.get(SKEY).at)) : 'Zatím nezálohováno'}</p></div>
       <div class="card danger-zone"><h3>Smazat plán</h3><p class="muted small">Odstraní plán i odškrtnuté tréninky z tohoto prohlížeče. Jídelníček zůstane.</p><button class="btn btn-danger" id="wipe">${ico('trash', 'xs')}Smazat plán</button></div>
     </div></section>`;
     enhanceDates(body);
@@ -1437,23 +1440,11 @@
     const unmove = (id) => { if (S.moves) delete S.moves[id]; if (S.status && S.status[id] && S.status[id].auto) delete S.status[id]; };
     $$('[data-unmove]', body).forEach((b) => b.addEventListener('click', () => { unmove(b.dataset.unmove); save(); rebuild(); renderAdjust(body); toast('Vráceno na původní den'); }));
     if ($('#unmove-all', body)) $('#unmove-all', body).addEventListener('click', () => { moved.forEach((s) => unmove(s.id)); save(); rebuild(); renderAdjust(body); toast('Všechny přesuny vráceny'); });
-    const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { dialog(`<div class="dlg-head"><h2>Zkopíruj ručně</h2><button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div><textarea rows="10" readonly>${esc(txt)}</textarea>`); } };
-    const backup = () => JSON.stringify({ app: 'triatlonovy-plan', v: 1, plan: S, food: store.get(NKEY) });
-    $('#ics-copy').addEventListener('click', () => copy(ics(), 'Kalendář zkopírován – ulož ho jako soubor .ics'));
-    $('#bk-copy').addEventListener('click', () => copy(backup(), 'Záloha zkopírována'));
+    $('#ics-copy').addEventListener('click', () => copyText(ics(), 'Kalendář zkopírován – ulož ho jako soubor .ics'));
     downloads().then((dl) => {
       if (!dl) return;
-      $('#ics-dl').hidden = false; $('#bk-dl').hidden = false;
+      $('#ics-dl').hidden = false;
       $('#ics-dl').addEventListener('click', () => dl.save({ filename: 'triatlonovy-plan.ics', data: ics() }).catch(() => toast('Stažení se nepovedlo')));
-      $('#bk-dl').addEventListener('click', () => dl.save({ filename: 'triatlonovy-plan-zaloha.json', data: backup() }).catch(() => toast('Stažení se nepovedlo')));
-    });
-    $('#bk-load').addEventListener('click', () => {
-      try {
-        const o = JSON.parse($('#bk-in').value);
-        if (!o || o.app !== 'triatlonovy-plan' || !o.plan || !o.plan.profile) throw new Error();
-        G.build(o.plan.profile, o.plan.events || []);
-        S = o.plan; save(); if (o.food) store.set(NKEY, o.food); rebuild(); location.hash = '#plan'; toast('Záloha obnovena');
-      } catch (e) { $('#bk-err').textContent = 'Tohle nevypadá jako záloha z této aplikace.'; }
     });
     $('#wipe').addEventListener('click', () => {
       const root = dialog(`<h2>Opravdu smazat plán?</h2><p>Odškrtnuté tréninky se smažou také. Jídelníček zůstane.</p><div class="row"><button class="btn btn-danger" id="wipe-yes">Smazat</button><button class="btn btn-ghost" data-close>Nechat</button></div>`, 'confirm');
@@ -1740,6 +1731,157 @@
     $('#bwsave').addEventListener('click', () => { const v = +$('#bw').value; if (!(v >= 35 && v <= 200)) return toast('Zadej hmotnost v kg'); N.weights = N.weights.filter((w) => w.date !== todayStr()); N.weights.push({ date: todayStr(), kg: v }); nSave(N); renderFood(outer); toast('Zapsáno'); });
     $('#ibsave').addEventListener('click', () => { const k = +$('#ibkg').value, f = +$('#ibfat').value; if (!(k >= 35 && k <= 200 && f >= 3 && f <= 60)) return toast('Zkontroluj hodnoty'); N.inbody.push({ date: todayStr(), kg: k, fatPct: f }); nSave(N); renderFood(outer); toast('Uloženo'); });
   }
+
+  // ---------- moving the data to another device (no account, no server) ----------
+  // Everything the app keeps (plan, food diary, bike fit) goes into one payload. It travels as a file, as a
+  // text code (deflate + base64url) or as a QR code of that code. A link carries the code after "#prenos=",
+  // a part of the address that browsers never send to a server. Loading always asks before it replaces anything.
+  const FKEY = 'tp:fit:v1', SKEY = 'tp:sync:v1';
+  const doneCount = (P) => Object.values((P && P.status) || {}).filter((x) => x && x.s === 'done').length;
+  const inTop = () => { try { return window.top === window.self; } catch (e) { return false; } };
+  async function copyText(txt, msg) {
+    try { await navigator.clipboard.writeText(txt); toast(msg); } catch (e) { dialog(`<div class="dlg-head"><h2>Zkopíruj ručně</h2><button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div><textarea rows="10" readonly>${esc(txt)}</textarea>`); }
+  }
+  function xferPayload(skip = {}) {
+    const o = { app: 'triatlonovy-plan', v: 2, at: new Date().toISOString() };
+    const N = store.get(NKEY), D = store.get(FKEY);
+    if (S && !skip.plan) o.plan = S;
+    if (N && typeof N === 'object' && !skip.food) o.food = N;
+    if (D && typeof D === 'object' && Object.keys(D).length && !skip.fit) o.fit = D;
+    return o;
+  }
+  const b64e = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const b64d = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+  const viaStream = (data, T) => new Response(new Blob([data]).stream().pipeThrough(T)).arrayBuffer();
+  async function xferCode(o) {
+    const json = JSON.stringify(o);
+    if (window.CompressionStream) { try { return 'TP2.' + b64e(new Uint8Array(await viaStream(json, new CompressionStream('deflate-raw')))); } catch (e) { /* plain code below */ } }
+    return 'TP2J.' + b64e(new TextEncoder().encode(json));
+  }
+  // a link only where this page has an address that another device can open too
+  const xferLink = (code) => (/^https?:$/.test(location.protocol) && inTop() ? location.origin + location.pathname + location.search + '#prenos=' + code : null);
+  // a code, a link with a code, or the JSON of a file (also the older backups: { app, v: 1, plan, food })
+  async function xferRead(txt) {
+    let t = String(txt || '').trim();
+    const m = t.match(/#prenos=([A-Za-z0-9._-]+)/);
+    if (m) t = m[1];
+    const c = t.replace(/\s+/g, '').match(/^TP2(J?)\.([A-Za-z0-9_-]+)/);
+    let o;
+    if (c) {
+      if (!c[1] && !window.DecompressionStream) throw new Error('old');
+      const bytes = b64d(c[2]);
+      o = JSON.parse(new TextDecoder().decode(c[1] ? bytes : await viaStream(bytes, new DecompressionStream('deflate-raw'))));
+    } else o = JSON.parse(t);
+    if (!o || o.app !== 'triatlonovy-plan') throw new Error('bad');
+    const r = {};
+    if (o.plan) { if (!o.plan.profile) throw new Error('bad'); G.build(o.plan.profile, o.plan.events || []); r.plan = o.plan; }
+    if (o.food && typeof o.food === 'object') r.food = o.food;
+    if (o.fit && typeof o.fit === 'object' && Object.keys(o.fit).length) r.fit = o.fit;
+    if (!Object.keys(r).length) throw new Error('bad');
+    return r;
+  }
+  function markSynced() { store.set(SKEY, { at: new Date().toISOString(), done: doneCount(S) }); $$('.sync-note').forEach((x) => x.remove()); }
+  // a reminder in the week once some work is done and nothing has been copied out for a while
+  function syncDue() {
+    if (!S) return false;
+    const k = store.get(SKEY) || {}, t = todayStr(), done = doneCount(S);
+    if (k.later && k.later > t) return false;
+    if (!k.at) return done >= 3;
+    return done - (k.done || 0) >= 8 || (done > (k.done || 0) && diffD(todayOf(k.at), t) >= 30);
+  }
+  const syncNote = () => (syncDue() ? `<div class="sync-note" role="note">${ico('xfer', 'xs')}<span>Data máš jen v&nbsp;tomhle prohlížeči.</span><button type="button" class="linkbtn" data-xf="send">Zálohovat</button><button type="button" class="ibtn" data-sync-later aria-label="Teď ne">${ico('close', 'xs')}</button></div>` : '');
+
+  async function openSend() {
+    const full = xferPayload();
+    if (!full.plan && !full.food && !full.fit) return openLoad();
+    const code = await xferCode(full), link = xferLink(code);
+    // the QR holds everything when it fits; if not, it leaves out the food diary, then the bike fit too
+    let qr = null, left = [];
+    for (const skip of [{}, { food: true }, { food: true, fit: true }]) {
+      const o = skip.food ? xferPayload(skip) : full;
+      const miss = [full.food && !o.food ? 'jídlo' : '', full.fit && !o.fit ? 'fitting' : ''].filter(Boolean);
+      if (o !== full && (!miss.length || (!o.plan && !o.fit))) continue;
+      const c = o === full ? code : await xferCode(o);
+      qr = QR.encode(xferLink(c) || c);
+      if (qr) { left = miss; break; }
+    }
+    const here = '<b>Načíst z&nbsp;jiného zařízení</b>';
+    const what = ['plán a tréninky', full.food && 'jídlo', full.fit && 'fitting'].filter(Boolean);
+    if (!full.plan) what.shift();
+    const root = dialog(`<div class="dlg-head"><h2>Přenos na jiné zařízení</h2><button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div>
+      <p class="muted small">${esc(what.join(', ').replace(/^./, (x) => x.toUpperCase()))}. Bez účtu, nic nejde přes server.</p>
+      ${qr ? `<figure class="xf-qr"><div class="qr">${QR.svg(qr)}</div><figcaption class="small">${link ? 'Naskenuj druhým telefonem a otevři odkaz.' : `Naskenuj druhým telefonem, nebo si pošli kód či soubor. Tam pak dej ${here}.`}${left.length ? `<br><span class="muted">QR je bez: ${left.join(', ')}. To přenes kódem nebo souborem.</span>` : ''}</figcaption></figure>` : `<p class="small">Na QR kód je toho moc. Pošli si kód nebo soubor a na druhém zařízení dej ${here}.</p>`}
+      <div class="row xf-acts"><button class="btn btn-primary" id="xf-copy">${ico('copy', 'xs')}${link ? 'Kopírovat odkaz' : 'Kopírovat kód'}</button>${navigator.share ? `<button class="btn btn-ghost" id="xf-share">${ico('share', 'xs')}Sdílet</button>` : ''}<button class="btn btn-ghost" id="xf-file" hidden>${ico('down', 'xs')}Uložit soubor</button></div>
+      <button type="button" class="linkbtn small" data-xf="load">Načíst sem z jiného zařízení</button>`, 'xfer');
+    root.dataset.code = link || code; // for the tests
+    $('#xf-copy', root).addEventListener('click', () => { copyText(link || code, link ? 'Odkaz zkopírován' : 'Kód zkopírován'); markSynced(); });
+    if ($('#xf-share', root)) $('#xf-share', root).addEventListener('click', () => navigator.share(link ? { title: 'Triatlonový plán', url: link } : { title: 'Triatlonový plán', text: code }).then(markSynced, () => {}));
+    const file = 'triatlonovy-plan-' + todayStr() + '.json', json = JSON.stringify(full);
+    downloads().then((dl) => {
+      const b = $('#xf-file', root);
+      if (!b || (!dl && !inTop())) return;
+      b.hidden = false;
+      b.addEventListener('click', async () => {
+        try {
+          if (dl) await dl.save({ filename: file, data: json });
+          else {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = file;
+            document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+          }
+          markSynced(); toast('Soubor uložen');
+        } catch (e) { toast('Uložení se nepovedlo'); }
+      });
+    });
+  }
+
+  function openLoad() {
+    const root = dialog(`<div class="dlg-head"><h2>Načíst z jiného zařízení</h2><button class="ibtn" data-close aria-label="Zavřít">${ico('close')}</button></div>
+      <label class="lbl" for="xf-in">Kód nebo odkaz</label>
+      <textarea id="xf-in" rows="4" placeholder="TP2.…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="row xf-acts"><button class="btn btn-primary" id="xf-read">Načíst</button><label class="btn btn-ghost" for="xf-pick">${ico('in', 'xs')}Vybrat soubor</label><input type="file" id="xf-pick" accept=".json,application/json,text/plain" hidden></div>
+      <p class="error" id="xf-err" role="alert"></p>`, 'xfer');
+    const fail = (e) => { $('#xf-err', root).textContent = e && e.message === 'old' ? 'Tenhle prohlížeč kód nerozbalí. Použij soubor, nebo prohlížeč aktualizuj.' : 'Tohle nevypadá jako kód ani záloha z téhle aplikace.'; };
+    const go = (txt) => xferRead(txt).then(confirmLoad, fail);
+    $('#xf-read', root).addEventListener('click', () => go($('#xf-in', root).value));
+    $('#xf-pick', root).addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) f.text().then(go, fail); });
+  }
+
+  function confirmLoad(r) {
+    const has = { plan: !!S, food: !!store.get(NKEY), fit: Object.keys(store.get(FKEY) || {}).length > 0 };
+    const rows = [];
+    if (r.plan) {
+      const p = r.plan.profile, D = G.DIST[p.dist];
+      rows.push(['plan', 'Plán', (p.mode === 'open' ? 'Otevřený blok' : (D ? D.label : 'Závod') + (p.raceDate ? ' ' + dShort(p.raceDate) : '')) + ' · hotovo ' + doneCount(r.plan)]);
+    }
+    if (r.food) { const n = Object.values(r.food.log || {}).filter((l) => l && l.length).length; rows.push(['food', 'Jídlo', n ? `${n} ${n === 1 ? 'den' : n < 5 ? 'dny' : 'dní'} záznamů` : 'nastavení']); }
+    if (r.fit) { const n = (r.fit.sessions || []).length; rows.push(['fit', 'Fitting', n ? n + ' měření' : 'nastavení kola']); }
+    const root = dialog(`<h2>Načíst tato data?</h2>
+      <table class="xf-sum">${rows.map(([k, a, b]) => `<tr><th>${a}</th><td>${esc(b)}${has[k] ? '<br><span class="small muted">nahradí, co tu máš teď</span>' : ''}</td></tr>`).join('')}</table>
+      <div class="row"><button class="btn btn-primary" id="xf-yes">Načíst</button><button class="btn btn-ghost" data-close>Zrušit</button></div>`, 'confirm');
+    $('#xf-yes', root).addEventListener('click', () => {
+      if (r.plan) { S = r.plan; curWeek = null; save(); }
+      if (r.food) store.set(NKEY, r.food);
+      if (r.fit) store.set(FKEY, r.fit);
+      markSynced(); closeDlg(); rebuild();
+      const h = r.plan ? '#plan' : r.food ? '#jidlo' : '#fit';
+      if (location.hash === h) route(); else location.hash = h;
+      toast('Data načtena');
+    });
+  }
+  // a link with "#prenos=…": take the code out of the address first, then ask
+  function xferFromHash() {
+    if (!location.hash.startsWith('#prenos=')) return;
+    const code = location.hash.slice(8);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    xferRead(code).then(confirmLoad, () => toast('Odkaz na přenos je neplatný nebo neúplný'));
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-xf]');
+    if (b) { e.preventDefault(); if (b.dataset.xf === 'load') openLoad(); else openSend(); return; }
+    if (e.target.closest('[data-sync-later]')) { store.set(SKEY, { ...(store.get(SKEY) || {}), later: addD(todayStr(), 14) }); route(); }
+  });
 
   // ---------- start ----------
   // Opening the app always starts on the usual page (plan or landing), not on the Fitting tab

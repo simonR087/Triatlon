@@ -4,7 +4,7 @@ import base64, json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'dist', 'index.html')
 CSS = ['style.css', 'fit.css']
-JS = ['foods.js', 'gen.js', 'fitcore.js', 'fitui.js', 'app.js', 'appicon.js']
+JS = ['foods.js', 'gen.js', 'fitcore.js', 'fitui.js', 'qr.js', 'app.js', 'appicon.js']
 # binary files referenced as @name in the page; replaced by their base64 text
 ASSETS = ['favicon.png', 'apple-touch-icon.png', 'app-icon.png', 'monasans-latin.woff2', 'monasans-latin-ext.woff2']
 PHOTOS = os.path.join(HERE, 'photos')

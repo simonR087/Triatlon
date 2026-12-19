@@ -80,7 +80,28 @@ jdou s tréninkem.
   trénink), nejvýš dva vytrvalostní tréninky denně a dva náročné ne vedle sebe, když to jde. Co se
   nevejde, se označí jako vynechané (jde vrátit). Ve stejném okně jde **prohodit dva dny**.
 - **Původní rozvrh** vrátí celý týden, **Úpravy → Přesunuté tréninky** ukáže všechny přesuny.
-- Kalendář (.ics) má tréninky v nových dnech a záloha přesuny obsahuje. Nové vyplnění dotazníku přesuny zruší.
+- Kalendář (.ics) má tréninky v nových dnech a přenos dat přesuny obsahuje. Nové vyplnění dotazníku přesuny zruší.
+
+## Přenos na jiné zařízení (bez účtu)
+
+Žádný server ani přihlášení: data jdou z prohlížeče do prohlížeče a přenáší je uživatel sám.
+
+- **Co se přenáší:** plán s odškrtnutými tréninky a přesuny (`tp:v1`), Jídlo (`tp:jidlo:v1`) a
+  Fitting (`tp:fit:v1`) v jednom balíku `{ app: 'triatlonovy-plan', v: 2, plan, food, fit }`.
+  Načtení přijme i starší zálohy `{ v: 1, plan, food }`.
+- **Kód:** JSON zabalený `CompressionStream('deflate-raw')` v base64url s předponou `TP2.`
+  (bez komprese `TP2J.`). Jde kopírovat, sdílet (`navigator.share`) a vložit, i rozdělený na řádky.
+- **Soubor:** `triatlonovy-plan-RRRR-MM-DD.json`, na druhém zařízení „Vybrat soubor“.
+- **QR kód:** vlastní kodér v `qr.js` (byte mode, úroveň M, nebo L když M nestačí, verze 1–40).
+  Když se všechno nevejde, QR vynechá jídelníček, pak i fitting, a okno řekne, co v něm chybí.
+  Načtení z QR bez jídla jídelníček na druhém zařízení nechá být.
+- **Odkaz:** jen když aplikace běží na webové adrese (http/https, ne v rámu). Kód je v části
+  `#prenos=…`, kterou prohlížeč na server neposílá. Po otevření se z adresy hned smaže.
+- **Načtení** se vždy zeptá a ukáže, co přijde a co přepíše.
+- **Kde:** Úpravy → Přenos a záloha, boční panel, „Více“ na mobilu a na úvodní stránce
+  „Plán z jiného zařízení? Načti ho sem“.
+- **Připomínka** v Týdnu („Data máš jen v tomhle prohlížeči“): po 3 hotových trénincích bez zálohy,
+  pak po dalších 8 nebo po 30 dnech. „Teď ne“ ji schová na 14 dní (`tp:sync:v1`).
 
 ## Soubory
 
@@ -95,7 +116,8 @@ jdou s tréninkem.
 | `gen.js` | generátor plánu (`window.TriGen`), čistý a deterministický |
 | `fitcore.js` | výpočty pro fitting z videa (`window.FitCore`) |
 | `fitui.js` | záložka Fitting |
-| `app.js` | router, dotazník, zobrazení plánu, přesuny, zóny, závod, úpravy, Jídlo |
+| `qr.js` | kodér QR kódů pro přenos (`window.QR`), bez knihoven |
+| `app.js` | router, dotazník, zobrazení plánu, přesuny, zóny, závod, úpravy, přenos dat, Jídlo |
 | `appicon.js` | ikona pro nainstalovanou desktopovou aplikaci |
 | `*.png` | favicon, ikona pro iOS, ikona aplikace (z loga) |
 | `test-gen.js`, `test-gen.snapshot.json` | generátor dává stejné plány jako 15. 12. (160 profilů) + invarianty |
@@ -103,6 +125,8 @@ jdou s tréninkem.
 | `e2e-redesign.js` | všechny obrazovky: světlý/tmavý režim, mobil/desktop, kontrast (i zkosených tlačítek), ikony, navigace (boční panel, dolní lišta, „Více“), dialogy, fotky (načtení, popis, licence, pohyb) |
 | `e2e-moves.js` | přesun, přeplánování, prohození, vrácení, kalendář, uložení |
 | `e2e-time.js` | časy na mobilu: číslice bez dvojtečky dají `7:20` / `1:49:30`, pole otevírají číselnou klávesnici |
+| `e2e-transfer.js` | přenos: připomínka, kód, soubor, odkaz na webové adrese, stará záloha, chybný kód, velký jídelníček mimo QR; QR čte skutečná čtečka (zxing-cpp), když je k dispozici |
+| `test-qr.py` | `qr.js` ve všech verzích 1–40 (L, M) se shoduje s knihovnou `qrcode` a čtečka ho přečte |
 
 ## Build a testy
 
@@ -112,6 +136,8 @@ node zdroj/test-gen.js      # generátor beze změny
 node zdroj/e2e-redesign.js  # potřebuje Playwright s Chromiem
 node zdroj/e2e-time.js
 node zdroj/e2e-moves.js
+node zdroj/e2e-transfer.js  # PYTHON=… s balíčky zxing-cpp a pillow navíc přečte QR kódy
+python3 zdroj/test-qr.py    # pip install qrcode zxing-cpp pillow
 ```
 
 Testy v prohlížeči otevírají `dist/index.html` přímo ze souboru (nebo `BASE_URL=...`)
